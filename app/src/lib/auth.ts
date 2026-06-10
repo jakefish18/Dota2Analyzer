@@ -1,6 +1,8 @@
-// Prototype-grade local session, matching the design handoff: any non-empty
-// username/password signs in; the username persists across refreshes.
-// Single-user local app — no real auth by design (see docs/website-design-spec.md).
+// Client-side session marker for this local single-user app. It is set only
+// after the server validates credentials (/api/auth/login or /register —
+// accounts live in SQLite with scrypt-hashed passwords) and persists across
+// refreshes. Deliberately not a server-side session: the app runs on
+// localhost for one person (see docs/website-design-spec.md).
 const USER_KEY = "d2a-user";
 
 export function getUser(): string | null {

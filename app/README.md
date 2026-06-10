@@ -11,7 +11,7 @@ npm run seed   # optional: demo data (14 matches + 9 LH sessions); skips non-emp
 npm run dev    # http://localhost:3000
 ```
 
-Sign in with any username/password (prototype-grade local session, per the design — no real auth).
+First run opens **Create account** (accounts are stored in the local SQLite DB with scrypt-hashed passwords); after that, sign in with your credentials. The session is a client-side marker — fine for a localhost single-user app, not meant for hosting.
 
 ## Screens
 
