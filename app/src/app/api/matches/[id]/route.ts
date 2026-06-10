@@ -1,24 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { sessionUser } from "@/lib/session";
 import { parseMatchInput } from "@/lib/validate";
 import type { Match } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-function findMatch(id: number): Match | undefined {
-  return getDb().prepare("SELECT * FROM matches WHERE id = ?").get(id) as Match | undefined;
+// Scoped lookup: another user's match id behaves exactly like a missing one.
+function findMatch(id: number, userId: number): Match | undefined {
+  return getDb().prepare("SELECT * FROM matches WHERE id = ? AND user_id = ?").get(id, userId) as Match | undefined;
 }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
+export async function GET(req: NextRequest, { params }: Ctx) {
+  const user = sessionUser(req);
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number((await params).id);
-  const match = Number.isInteger(id) ? findMatch(id) : undefined;
+  const match = Number.isInteger(id) ? findMatch(id, user.id) : undefined;
   if (!match) return NextResponse.json({ error: "Match not found" }, { status: 404 });
   return NextResponse.json(match);
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
+  const user = sessionUser(req);
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number((await params).id);
-  if (!Number.isInteger(id) || !findMatch(id)) {
+  if (!Number.isInteger(id) || !findMatch(id, user.id)) {
     return NextResponse.json({ error: "Match not found" }, { status: 404 });
   }
   let body: unknown;
@@ -38,20 +44,24 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
          networth_at_10 = ?, lane_result = ?, game_result = ?,
          lane_notes = ?, lane_improvements = ?, game_analysis = ?, game_improvements = ?, game_went_well = ?,
          opendota_match_id = ?
-       WHERE id = ?`
+       WHERE id = ? AND user_id = ?`
     )
     .run(
       v.played_at, v.patch, v.my_hero_id, v.my_support_id, v.enemy_offlane_id, v.enemy_support_id,
       v.networth_at_10, v.lane_result, v.game_result,
       v.lane_notes, v.lane_improvements, v.game_analysis, v.game_improvements, v.game_went_well,
-      v.opendota_match_id, id
+      v.opendota_match_id, id, user.id
     );
-  return NextResponse.json(findMatch(id));
+  return NextResponse.json(findMatch(id, user.id));
 }
 
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+export async function DELETE(req: NextRequest, { params }: Ctx) {
+  const user = sessionUser(req);
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number((await params).id);
-  const info = Number.isInteger(id) ? getDb().prepare("DELETE FROM matches WHERE id = ?").run(id) : { changes: 0 };
+  const info = Number.isInteger(id)
+    ? getDb().prepare("DELETE FROM matches WHERE id = ? AND user_id = ?").run(id, user.id)
+    : { changes: 0 };
   if (!info.changes) return NextResponse.json({ error: "Match not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

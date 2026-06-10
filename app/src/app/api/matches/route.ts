@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { sessionUser } from "@/lib/session";
 import { parseMatchInput } from "@/lib/validate";
 import type { Match } from "@/lib/types";
 
 const NOTE_FIELDS = ["lane_notes", "lane_improvements", "game_analysis", "game_improvements", "game_went_well"] as const;
 
 // GET /api/matches?my_hero=&enemy=&result=&q=  (all filters optional, combined)
+// Always scoped to the signed-in user's matches.
 export function GET(req: NextRequest) {
+  const user = sessionUser(req);
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
   const p = req.nextUrl.searchParams;
-  const where: string[] = [];
-  const args: (string | number)[] = [];
+  const where: string[] = ["user_id = ?"];
+  const args: (string | number)[] = [user.id];
 
   const myHero = Number(p.get("my_hero"));
   if (Number.isInteger(myHero) && myHero > 0) {
@@ -33,13 +38,16 @@ export function GET(req: NextRequest) {
     NOTE_FIELDS.forEach(() => args.push(like));
   }
 
-  const sql = `SELECT * FROM matches ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY played_at DESC, id DESC`;
+  const sql = `SELECT * FROM matches WHERE ${where.join(" AND ")} ORDER BY played_at DESC, id DESC`;
   const matches = getDb().prepare(sql).all(...args) as Match[];
   return NextResponse.json(matches);
 }
 
 // POST /api/matches
 export async function POST(req: NextRequest) {
+  const user = sessionUser(req);
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
   let body: unknown;
   try {
     body = await req.json();
@@ -54,14 +62,14 @@ export async function POST(req: NextRequest) {
   const info = db
     .prepare(
       `INSERT INTO matches (
-         played_at, patch, my_hero_id, my_support_id, enemy_offlane_id, enemy_support_id,
+         user_id, played_at, patch, my_hero_id, my_support_id, enemy_offlane_id, enemy_support_id,
          networth_at_10, lane_result, game_result,
          lane_notes, lane_improvements, game_analysis, game_improvements, game_went_well,
          opendota_match_id
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
-      v.played_at, v.patch, v.my_hero_id, v.my_support_id, v.enemy_offlane_id, v.enemy_support_id,
+      user.id, v.played_at, v.patch, v.my_hero_id, v.my_support_id, v.enemy_offlane_id, v.enemy_support_id,
       v.networth_at_10, v.lane_result, v.game_result,
       v.lane_notes, v.lane_improvements, v.game_analysis, v.game_improvements, v.game_went_well,
       v.opendota_match_id

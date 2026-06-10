@@ -14,6 +14,5 @@ Personal Dota 2 post-game analysis: an LLM-maintained knowledge wiki plus a loca
 ```bash
 cd app
 npm install
-npm run seed   # optional demo data
 npm run dev    # http://localhost:3000
 ```

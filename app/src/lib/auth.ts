@@ -1,31 +1,22 @@
-// Client-side session marker for this local single-user app. It is set only
-// after the server validates credentials (/api/auth/login or /register —
-// accounts live in SQLite with scrypt-hashed passwords) and persists across
-// refreshes. Deliberately not a server-side session: the app runs on
-// localhost for one person (see docs/website-design-spec.md).
-const USER_KEY = "d2a-user";
+// Client helpers for the cookie-based session (httpOnly d2a_session cookie,
+// set by /api/auth/login and /register, validated server-side per request —
+// all match/trainer data is scoped to the signed-in user).
 
-export function getUser(): string | null {
-  if (typeof window === "undefined") return null;
+export async function fetchMe(): Promise<string | null> {
   try {
-    return localStorage.getItem(USER_KEY);
+    const res = await fetch("/api/auth/me");
+    if (!res.ok) return null;
+    const data = (await res.json()) as { username?: string };
+    return data.username ?? null;
   } catch {
     return null;
   }
 }
 
-export function signIn(name: string): void {
+export async function logout(): Promise<void> {
   try {
-    localStorage.setItem(USER_KEY, name);
+    await fetch("/api/auth/logout", { method: "POST" });
   } catch {
-    /* ignore */
-  }
-}
-
-export function signOut(): void {
-  try {
-    localStorage.removeItem(USER_KEY);
-  } catch {
-    /* ignore */
+    /* ignore — worst case the cookie dies at maxAge */
   }
 }

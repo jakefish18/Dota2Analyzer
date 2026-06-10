@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { signOut } from "@/lib/auth";
+import { logout } from "@/lib/auth";
 
 export function Topbar({ user }: { user: string }) {
   const pathname = usePathname();
@@ -20,9 +20,9 @@ export function Topbar({ user }: { user: string }) {
     return () => document.removeEventListener("mousedown", onDoc);
   }, [menuOpen]);
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
     setMenuOpen(false);
+    await logout();
     router.replace("/login");
   };
 

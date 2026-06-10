@@ -7,11 +7,10 @@ Local single-user web app for post-game Dota 2 match analysis, replacing the Д�
 ```bash
 cd app
 npm install
-npm run seed   # optional: demo data (14 matches + 9 LH sessions); skips non-empty tables
 npm run dev    # http://localhost:3000
 ```
 
-First run opens **Create account** (accounts are stored in the local SQLite DB with scrypt-hashed passwords); after that, sign in with your credentials. The session is a client-side marker — fine for a localhost single-user app, not meant for hosting.
+First run opens **Create account** (accounts are stored in the local SQLite DB with scrypt-hashed passwords); after that, sign in with your credentials. Sessions are httpOnly cookies backed by a sessions table, and every account has its own matches and trainer log — the API scopes all reads and writes to the signed-in user. Each account starts empty; there is no demo data.
 
 ## Screens
 
@@ -34,7 +33,11 @@ GET/PUT/DELETE  /api/matches/:id
 GET/POST        /api/lh-sessions
 DELETE          /api/lh-sessions/:id
 GET             /api/heroes
+POST            /api/auth/register | /api/auth/login | /api/auth/logout
+GET             /api/auth/me | /api/auth/status
 ```
+
+All match and trainer routes require the session cookie and operate only on the signed-in user's rows.
 
 ## Not yet implemented (per spec)
 

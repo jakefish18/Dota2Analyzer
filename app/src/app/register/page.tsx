@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Field } from "@/components/Field";
-import { getUser, signIn } from "@/lib/auth";
+import { fetchMe } from "@/lib/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,11 +19,15 @@ export default function RegisterPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (getUser()) {
-      router.replace("/");
-      return;
-    }
-    setReady(true);
+    let alive = true;
+    fetchMe().then((u) => {
+      if (!alive) return;
+      if (u) router.replace("/");
+      else setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, [router]);
 
   const nameOk = !!name.trim();
@@ -63,9 +67,8 @@ export default function RegisterPage() {
         setBusy(false);
         return;
       }
-      const { username } = data as { username: string };
-      signIn(username);
-      // Stay busy through the navigation so a double-click can't re-POST.
+      // Session cookie is set by the server; stay busy through the
+      // navigation so a double-click can't re-POST.
       router.replace("/");
     } catch {
       setServerError("Could not create the account — network error.");

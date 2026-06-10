@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "node scripts/seed.mjs",
     "export": "node scripts/export.mjs"
   },
   "dependencies": {

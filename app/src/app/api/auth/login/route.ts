@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyUser } from "@/lib/users";
+import { createSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -9,7 +10,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
   const b = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const username = verifyUser(b.username, b.password);
-  if (!username) return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
-  return NextResponse.json({ ok: true, username });
+  const user = verifyUser(b.username, b.password);
+  if (!user) return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
+
+  const token = createSession(user.id);
+  const res = NextResponse.json({ ok: true, username: user.username });
+  res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: SESSION_MAX_AGE });
+  return res;
 }

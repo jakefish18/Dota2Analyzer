@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Field } from "@/components/Field";
-import { getUser, signIn } from "@/lib/auth";
+import { fetchMe } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,21 +17,22 @@ export default function LoginPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (getUser()) {
-      router.replace("/");
-      return;
-    }
     let alive = true;
-    fetch("/api/auth/status")
-      .then((res) => (res.ok ? (res.json() as Promise<{ hasUsers: boolean }>) : Promise.resolve({ hasUsers: true })))
-      .then(({ hasUsers }) => {
+    (async () => {
+      if (await fetchMe()) {
+        if (alive) router.replace("/");
+        return;
+      }
+      try {
+        const res = await fetch("/api/auth/status");
+        const { hasUsers } = res.ok ? ((await res.json()) as { hasUsers: boolean }) : { hasUsers: true };
         if (!alive) return;
         if (!hasUsers) router.replace("/register");
         else setReady(true);
-      })
-      .catch(() => {
+      } catch {
         if (alive) setReady(true);
-      });
+      }
+    })();
     return () => {
       alive = false;
     };
@@ -63,9 +64,8 @@ export default function LoginPage() {
         setBusy(false);
         return;
       }
-      const { username } = data as { username: string };
-      signIn(username);
-      // Stay busy through the navigation so a double-click can't re-POST.
+      // Session cookie is set by the server; stay busy through the
+      // navigation so a double-click can't re-POST.
       router.replace("/");
     } catch {
       setServerError("Could not sign in — network error.");
