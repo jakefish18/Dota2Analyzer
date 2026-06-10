@@ -39,6 +39,12 @@ GET             /api/auth/me | /api/auth/status
 
 All match and trainer routes require the session cookie and operate only on the signed-in user's rows.
 
+## Deployment
+
+Pushes to `main` deploy automatically via [.github/workflows/deploy.yml](../.github/workflows/deploy.yml): the runner builds the Next.js standalone bundle and rsyncs it to the VPS (excluding `data/`, so the production SQLite DB survives deploys), then restarts the `dota2analyzer` systemd service behind nginx. One-time server setup lives in [server/bootstrap.sh](../server/bootstrap.sh) (run as root). Required repo secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
+
+> Note: the server currently fronts the app over plain HTTP (no domain yet). Add a domain + HTTPS before treating the hosted instance as more than a toy — passwords cross the network on sign-in.
+
 ## Not yet implemented (per spec)
 
 - One-time Excel import (`Дота.xlsx` is not in `raw/` yet; open hero-slang questions — see spec §7).
