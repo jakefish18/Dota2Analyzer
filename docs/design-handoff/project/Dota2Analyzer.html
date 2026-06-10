@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dota2Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0e1015;
+    --panel: #171a21;
+    --panel-2: #1c2029;
+    --border: #2a2e39;
+    --border-soft: #232733;
+    --text: #d8dbe2;
+    --text-dim: #8b91a0;
+    --text-faint: #5d6373;
+    --red: #c23c2a;
+    --green: #5da336;
+    --gold: #c9a45c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+  .app { min-height: 100vh; }
+
+  /* ============ Top bar ============ */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(14, 16, 21, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .topbar-inner {
+    max-width: 980px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; gap: 28px; height: 56px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--text);
+  }
+  .brand-mark {
+    width: 18px; height: 18px; border-radius: 3px;
+    background: var(--red);
+    transform: rotate(45deg) scale(0.82);
+    box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 5px var(--gold);
+  }
+  .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .nav { display: flex; gap: 4px; flex: 1; }
+  .nav-link {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim); font-size: 14px; font-weight: 500;
+    padding: 6px 12px; border-radius: 6px;
+  }
+  .nav-link:hover { color: var(--text); background: var(--panel); }
+  .nav-link.active { color: var(--text); background: var(--panel-2); }
+
+  /* ============ Layout ============ */
+  .main { max-width: 980px; margin: 0 auto; padding: 24px 24px 80px; }
+  .screen-narrow { max-width: 860px; margin: 0 auto; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .panel-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--text-faint); margin-bottom: 14px;
+  }
+
+  /* ============ Buttons ============ */
+  .btn {
+    border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+    font-size: 13.5px; font-weight: 600; padding: 8px 16px;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: #d44834; }
+  .btn-ghost { background: transparent; color: var(--text-dim); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-faint); }
+  .btn-ghost-danger:hover { color: #e06a59; border-color: #6e3a32; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-new { white-space: nowrap; }
+  .btn-expand {
+    background: transparent; border: 1px dashed var(--border); border-radius: 7px;
+    color: var(--text-dim); cursor: pointer; font-size: 13.5px; font-weight: 500;
+    padding: 12px; width: 100%; text-align: left;
+  }
+  .btn-expand:hover { color: var(--text); border-color: var(--text-faint); }
+  .btn-x {
+    background: none; border: none; cursor: pointer; color: var(--text-faint);
+    font-size: 12px; padding: 4px 6px; border-radius: 4px;
+  }
+  .btn-x:hover { color: #e06a59; background: rgba(194, 60, 42, 0.12); }
+
+  /* ============ Hero portraits ============ */
+  .hero-portrait {
+    border-radius: 4px; overflow: hidden; flex-shrink: 0;
+    background: var(--panel-2);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    position: relative;
+  }
+  .hero-portrait img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: filter 0.15s;
+  }
+  .hero-portrait.dimmed img { filter: grayscale(0.75) brightness(0.72); }
+  .hero-portrait-empty {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-faint); font-size: 11px;
+    background: repeating-linear-gradient(135deg, var(--panel-2) 0 6px, var(--panel) 6px 12px);
+  }
+
+  /* ============ Chips ============ */
+  .chip {
+    display: inline-flex; align-items: center;
+    border-radius: 5px; font-weight: 700; letter-spacing: 0.04em;
+    padding: 3px 9px; font-size: 11.5px; white-space: nowrap;
+  }
+  .chip-result { font-size: 12px; padding: 4px 11px; }
+  /* soft (default) */
+  .chip-win  { color: #84c95c; background: rgba(93, 163, 54, 0.16); }
+  .chip-loss { color: #e0735f; background: rgba(194, 60, 42, 0.16); }
+  /* filled */
+  [data-chip-style="filled"] .chip-win  { color: #0c1408; background: var(--green); }
+  [data-chip-style="filled"] .chip-loss { color: #fff;     background: var(--red); }
+  .chip-lane { font-weight: 600; letter-spacing: 0.02em; text-transform: lowercase; }
+  .chip-lane-won  { color: #84c95c; background: rgba(93, 163, 54, 0.13); }
+  .chip-lane-lost { color: #e0735f; background: rgba(194, 60, 42, 0.13); }
+  .chip-lane-even { color: var(--text-dim); background: rgba(139, 145, 160, 0.13); }
+  .chip-lane-none { color: var(--text-faint); background: transparent; border: 1px dashed var(--border); }
+  [data-chip-style="filled"] .chip-lane-won  { color: #0c1408; background: #6fae47; }
+  [data-chip-style="filled"] .chip-lane-lost { color: #fff; background: #b04a3a; }
+
+  .nw-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--gold); font-weight: 600; font-size: 12.5px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .nw-coin {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--gold); opacity: 0.85;
+    box-shadow: inset 0 0 0 1.5px rgba(14, 16, 21, 0.55);
+  }
+  .nw-at { color: var(--text-faint); font-weight: 500; font-size: 11px; }
+
+  /* ============ Aggregates bar ============ */
+  .agg-bar {
+    display: flex; align-items: center; gap: 24px;
+    padding: 4px 2px 18px;
+  }
+  .agg-stat { display: flex; align-items: baseline; gap: 8px; }
+  .agg-value {
+    font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .agg-gold { color: var(--gold); }
+  .agg-label { color: var(--text-faint); font-size: 12.5px; font-weight: 500; }
+  .agg-divider { width: 1px; height: 24px; background: var(--border-soft); }
+
+  /* ============ Filter bar ============ */
+  .filter-bar {
+    display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border-soft);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+  }
+  .filter-item { display: flex; flex-direction: column; gap: 5px; }
+  .filter-label {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-faint);
+  }
+  .filter-hero { width: 190px; }
+  .filter-search { flex: 1; min-width: 180px; }
+  .search-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text); font-family: inherit;
+    font-size: 13.5px; padding: 8px 12px; outline: none;
+  }
+  .search-input:focus { border-color: var(--text-faint); }
+  .search-input::placeholder { color: var(--text-faint); }
+
+  /* ============ Segmented ============ */
+  .segmented {
+    display: inline-flex; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px;
+    align-self: flex-start;
+  }
+  .segmented-btn {
+    background: transparent; border: none; border-radius: 5px; cursor: pointer;
+    color: var(--text-dim); font-size: 13px; font-weight: 600; padding: 6px 14px;
+    transition: background 0.1s, color 0.1s;
+  }
+  .segmented-sm .segmented-btn { padding: 4.5px 12px; font-size: 12.5px; }
+  .segmented-btn:hover { color: var(--text); }
+  .segmented-btn.active { background: var(--panel-2); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+  .segmented-btn.active.tone-green { color: #84c95c; box-shadow: 0 0 0 1px rgba(93, 163, 54, 0.5); }
+  .segmented-btn.active.tone-red { color: #e0735f; box-shadow: 0 0 0 1px rgba(194, 60, 42, 0.55); }
+
+  /* ============ Match list ============ */
+  .match-list { display: flex; flex-direction: column; gap: 8px; }
+  .match-row-wrap {
+    background: var(--panel); border: 1px solid var(--border-soft);
+    border-radius: 10px; overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .match-row-wrap:hover { border-color: var(--border); }
+  .match-row-wrap.expanded { border-color: var(--border); }
+  .match-row-wrap.highlighted { border-color: var(--gold); animation: rowGlow 2.4s ease-out; }
+  @keyframes rowGlow {
+    0% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--gold) 45%, transparent); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+  }
+  .match-row {
+    display: grid; grid-template-columns: auto 1fr auto;
+    align-items: center; gap: 20px; width: 100%;
+    background: none; border: none; cursor: pointer; text-align: left;
+    color: var(--text); padding: 16px 18px;
+  }
+  .match-row.compact { padding: 10px 16px; gap: 16px; }
+  .row-heroes { display: flex; align-items: center; gap: 10px; }
+  .hero-pair { display: flex; align-items: center; gap: 5px; }
+  .vs {
+    color: var(--text-faint); font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .row-meta {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    min-width: 0;
+  }
+  .meta-date { color: var(--text); font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .meta-patch {
+    color: var(--text-faint); font-size: 12px; font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .row-result { display: flex; align-items: center; gap: 12px; }
+  .row-caret {
+    color: var(--text-faint); font-size: 11px;
+    transition: transform 0.18s; display: inline-block;
+  }
+  .row-caret.open { transform: rotate(180deg); }
+
+  /* ============ Match detail (accordion) ============ */
+  .match-detail {
+    border-top: 1px solid var(--border-soft);
+    background: var(--bg);
+    padding: 18px 20px 14px;
+    animation: detailIn 0.16s ease-out;
+  }
+  @keyframes detailIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .detail-cols {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px;
+  }
+  @media (max-width: 720px) { .detail-cols { grid-template-columns: 1fr; } }
+  .detail-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .detail-col-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--gold); padding-bottom: 2px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .note-block { min-width: 0; }
+  .note-label {
+    font-size: 11.5px; font-weight: 600; color: var(--text-faint); margin-bottom: 3px;
+  }
+  .note-text { font-size: 13.5px; color: var(--text); text-wrap: pretty; }
+  .note-good .note-label { color: #84c95c; }
+  .detail-actions {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-soft);
+  }
+  .detail-fulldate { color: var(--text-faint); font-size: 12px; }
+  .detail-btns { display: flex; align-items: center; gap: 8px; }
+  .confirm-group { display: inline-flex; align-items: center; gap: 8px; }
+  .confirm-label { color: var(--text-dim); font-size: 13px; }
+
+  .empty-state {
+    color: var(--text-faint); text-align: center; padding: 36px 16px; font-size: 13.5px;
+  }
+
+  /* ============ Hero picker ============ */
+  .hero-picker { position: relative; width: 100%; }
+  .hero-picker-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; cursor: pointer; color: var(--text-faint);
+    font-size: 13.5px; padding: 6px 10px; min-height: 38px; text-align: left;
+  }
+  .hero-picker-trigger:hover { border-color: var(--text-faint); }
+  .hero-picker-value { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .hero-picker-name {
+    color: var(--text); font-weight: 500; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .hero-picker-placeholder { color: var(--text-faint); }
+  .hero-picker-caret { color: var(--text-faint); font-size: 10px; }
+  .hero-picker-search input {
+    width: 100%; background: var(--bg); border: 1px solid var(--gold);
+    border-radius: 7px; color: var(--text); font-family: inherit;
+    font-size: 13.5px; padding: 9px 10px; outline: none; min-height: 38px;
+  }
+  .hero-picker-pop {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    min-width: 220px;
+  }
+  .hero-picker-list { max-height: 264px; overflow-y: auto; padding: 4px; }
+  .hero-picker-item {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    background: none; border: none; border-radius: 5px; cursor: pointer;
+    color: var(--text); font-size: 13px; font-weight: 500;
+    padding: 5px 8px; text-align: left;
+  }
+  .hero-picker-item.hl { background: rgba(255, 255, 255, 0.06); }
+  .hero-picker-item.selected { color: var(--gold); }
+  .hero-picker-recent {
+    margin-left: auto; color: var(--text-faint); font-size: 10px;
+    font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .hero-picker-none { color: var(--text-faint); font-size: 13px; padding: 12px; text-align: center; }
+  .hero-picker-clear {
+    width: 100%; background: none; border: none; border-top: 1px solid var(--border-soft);
+    color: var(--text-faint); cursor: pointer; font-size: 12px; padding: 8px;
+  }
+  .hero-picker-clear:hover { color: var(--text); }
+
+  /* ============ Forms ============ */
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field-label {
+    display: flex; align-items: baseline; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--text-faint);
+  }
+  .field-hint { color: var(--text-faint); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 11px; opacity: 0.8; }
+  .field-error .field-label { color: #e0735f; }
+  .field-error .hero-picker-trigger, .field-error .segmented { border-color: #8a3a2e; }
+  .input {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text); font-family: inherit; font-size: 13.5px;
+    padding: 8px 11px; outline: none; min-height: 38px; width: 100%;
+  }
+  .input:focus { border-color: var(--text-faint); }
+  .input::placeholder { color: var(--text-faint); }
+  .input-num { font-variant-numeric: tabular-nums; }
+  .input-num::-webkit-outer-spin-button,
+  .input-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input.input-num { -moz-appearance: textfield; appearance: textfield; }
+  input.input { height: 38px; }
+  .input-date { width: 150px; }
+  .ta { resize: vertical; line-height: 1.5; min-height: 0; }
+  input[type="date"] { color-scheme: dark; }
+  input[type="search"] { color-scheme: dark; }
+  input[type="number"] { color-scheme: dark; }
+  .form-error { color: #e0735f; font-size: 13px; margin-right: auto; }
+
+  /* ============ Entry screen ============ */
+  .entry-form { display: flex; flex-direction: column; gap: 14px; }
+  .entry-head { padding: 2px 2px 4px; }
+  .entry-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .entry-sub { margin: 0; color: var(--text-faint); font-size: 13px; }
+  .hero-slots {
+    display: grid; grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    gap: 12px; align-items: end;
+  }
+  .hero-slots-vs {
+    color: var(--text-faint); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; padding-bottom: 11px;
+  }
+  @media (max-width: 760px) {
+    .hero-slots { grid-template-columns: 1fr 1fr; }
+    .hero-slots-vs { display: none; }
+  }
+  .quick-facts {
+    display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start;
+  }
+  .quick-facts .field { flex: 0 0 auto; }
+  .input-patch { width: 80px; }
+  .quick-facts .input-num { width: 110px; }
+  .entry-notes { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  .entry-notes .field { margin-bottom: 12px; }
+  .entry-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 2px;
+  }
+
+  /* ============ Trainer ============ */
+  .trainer-grid {
+    display: grid; grid-template-columns: 300px 1fr; gap: 14px;
+    margin-bottom: 14px; align-items: start;
+  }
+  @media (max-width: 820px) { .trainer-grid { grid-template-columns: 1fr; } }
+  .trainer-form { display: flex; flex-direction: column; gap: 13px; }
+  .trainer-nums { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+  .trainer-nums .input-num { width: 100%; }
+  .share-preview { display: flex; flex-direction: column; gap: 5px; min-width: 56px; }
+  .share-value {
+    font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--text-faint); line-height: 38px;
+  }
+  .lh-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .lh-table th {
+    text-align: left; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-faint);
+    padding: 6px 10px; border-bottom: 1px solid var(--border-soft);
+  }
+  .lh-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
+  .lh-table tr:last-child td { border-bottom: none; }
+  .lh-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .lh-date { color: var(--text-dim); white-space: nowrap; }
+  .lh-hero { display: flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; }
+  .lh-share { font-weight: 700; }
+  .lh-notes { color: var(--text-dim); font-size: 13px; }
+  .lh-del { width: 32px; text-align: right; }
+
+  .share-chart { display: flex; flex-direction: column; gap: 6px; }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-grid { stroke: var(--border-soft); stroke-width: 1; }
+  .chart-grid-mid { stroke: var(--border); stroke-dasharray: 4 4; }
+  .chart-tick { fill: var(--text-faint); font-size: 10px; font-family: "Inter", sans-serif; }
+  .chart-hover-label {
+    color: var(--text-dim); font-size: 12px; font-variant-numeric: tabular-nums;
+    min-height: 18px; padding: 0 4px;
+  }
+  .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 4px; }
+  .legend-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text-dim); font-size: 12.5px; font-weight: 500;
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ============ Login ============ */
+  .login-wrap {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .login-card {
+    width: 360px; max-width: 100%;
+    background: var(--panel); border: 1px solid var(--border-soft);
+    border-radius: 12px; padding: 32px 28px 28px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .login-brand {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    text-align: center; padding-bottom: 6px;
+  }
+  .login-brand .brand-mark {
+    width: 34px; height: 34px; border-radius: 5px;
+    box-shadow: inset 0 0 0 5px var(--bg), inset 0 0 0 8px var(--gold);
+  }
+  .login-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .login-sub { color: var(--text-faint); font-size: 12.5px; margin: 2px 0 0; }
+  .btn-login { padding: 10px 16px; margin-top: 4px; }
+  .topbar-user { position: relative; }
+  .profile-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: none; border: none; cursor: pointer;
+    padding: 5px 8px; border-radius: 7px;
+  }
+  .profile-btn:hover { background: var(--panel); }
+  .profile-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--gold); font-size: 11.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .topbar-username { color: var(--text-dim); font-size: 12.5px; font-weight: 500; }
+  .profile-caret { color: var(--text-faint); font-size: 9px; }
+  .profile-menu {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 70;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px; min-width: 140px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  .profile-menu-item {
+    display: block; width: 100%; text-align: left;
+    background: none; border: none; border-radius: 5px; cursor: pointer;
+    color: var(--text); font-size: 13px; font-weight: 500; padding: 7px 10px;
+  }
+  .profile-menu-item:hover { background: rgba(255, 255, 255, 0.06); }
+
+  /* small screens */
+  @media (max-width: 640px) {
+    .match-row { grid-template-columns: 1fr auto; }
+    .row-meta { grid-column: 1 / -1; }
+    .topbar-inner { gap: 14px; padding: 0 16px; }
+    .main { padding: 16px 14px 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-src-name="tweaks-panel.jsx">
+// @ds-adherence-ignore -- omelette starter scaffold (raw elements/hex/px by design)
+
+/* BEGIN USAGE */
+// tweaks-panel.jsx
+// Reusable Tweaks shell + form-control helpers.
+// Exports (to window): useTweaks, TweaksPanel, TweakSection, TweakRow, TweakSlider,
+//   TweakToggle, TweakRadio, TweakSelect, TweakText, TweakNumber, TweakColor, TweakButton.
+//
+// Owns the host protocol (listens for __activate_edit_mode / __deactivate_edit_mode,
+// posts __edit_mode_available / __edit_mode_set_keys / __edit_mode_dismissed) so
+// individual prototypes don't re-roll it. Ships a consistent set of controls so you
+// don't hand-draw <input type="range">, segmented radios, steppers, etc.
+//
+// Usage (in an HTML file that loads React + Babel):
+//
+//   const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+//     "primaryColor": "#D97757",
+//     "palette": ["#D97757", "#29261b", "#f6f4ef"],
+//     "fontSize": 16,
+//     "density": "regular",
+//     "dark": false
+//   }/*EDITMODE-END*/;
+//
+//   function App() {
+//     const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+//     return (
+//       <div style={{ fontSize: t.fontSize, color: t.primaryColor }}>
+//         Hello
+//         <TweaksPanel>
+//           <TweakSection label="Typography" />
+//           <TweakSlider label="Font size" value={t.fontSize} min={10} max={32} unit="px"
+//                        onChange={(v) => setTweak('fontSize', v)} />
+//           <TweakRadio  label="Density" value={t.density}
+//                        options={['compact', 'regular', 'comfy']}
+//                        onChange={(v) => setTweak('density', v)} />
+//           <TweakSection label="Theme" />
+//           <TweakColor  label="Primary" value={t.primaryColor}
+//                        options={['#D97757', '#2A6FDB', '#1F8A5B', '#7A5AE0']}
+//                        onChange={(v) => setTweak('primaryColor', v)} />
+//           <TweakColor  label="Palette" value={t.palette}
+//                        options={[['#D97757', '#29261b', '#f6f4ef'],
+//                                  ['#475569', '#0f172a', '#f1f5f9']]}
+//                        onChange={(v) => setTweak('palette', v)} />
+//           <TweakToggle label="Dark mode" value={t.dark}
+//                        onChange={(v) => setTweak('dark', v)} />
+//         </TweaksPanel>
+//       </div>
+//     );
+//   }
+//
+// TweakRadio is the segmented control for 2–3 short options (auto-falls-back to
+// TweakSelect past ~16/~10 chars per label); reach for TweakSelect directly when
+// options are many or long. For color tweaks always curate 3-4 options rather than
+// a free picker; an option can also be a whole 2–5 color palette (the stored value
+// is the array). The Tweak* controls are a floor, not a ceiling — build custom
+// controls inside the panel if a tweak calls for UI they don't cover.
+/* END USAGE */
+// ─────────────────────────────────────────────────────────────────────────────
+
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+
+  .twk-field{appearance:none;box-sizing:border-box;width:100%;min-width:0;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  select.twk-field{padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(0,0,0,.5)' d='M0 0h10L5 6z'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center}
+
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg.dragging .twk-seg-thumb{transition:none}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2;
+    overflow-wrap:anywhere}
+
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+
+  .twk-num{display:flex;align-items:center;box-sizing:border-box;min-width:0;height:26px;padding:0 0 0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;background:rgba(255,255,255,.6)}
+  .twk-num-lbl{font-weight:500;color:rgba(41,38,27,.6);cursor:ew-resize;
+    user-select:none;padding-right:8px}
+  .twk-num input{flex:1;min-width:0;height:100%;border:0;background:transparent;
+    font:inherit;font-variant-numeric:tabular-nums;text-align:right;padding:0 8px 0 0;
+    outline:none;color:inherit;-moz-appearance:textfield}
+  .twk-num input::-webkit-inner-spin-button,.twk-num input::-webkit-outer-spin-button{
+    -webkit-appearance:none;margin:0}
+  .twk-num-unit{padding-right:8px;color:rgba(41,38,27,.45)}
+
+  .twk-btn{appearance:none;height:26px;padding:0 12px;border:0;border-radius:7px;
+    background:rgba(0,0,0,.78);color:#fff;font:inherit;font-weight:500;cursor:default}
+  .twk-btn:hover{background:rgba(0,0,0,.88)}
+  .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
+  .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+
+  .twk-chips{display:flex;gap:6px}
+  .twk-chip{position:relative;appearance:none;flex:1;min-width:0;height:46px;
+    padding:0;border:0;border-radius:6px;overflow:hidden;cursor:default;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+    transition:transform .12s cubic-bezier(.3,.7,.4,1),box-shadow .12s}
+  .twk-chip:hover{transform:translateY(-1px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  .twk-chip[data-on="1"]{box-shadow:0 0 0 1.5px rgba(0,0,0,.85),
+    0 2px 6px rgba(0,0,0,.15)}
+  .twk-chip>span{position:absolute;top:0;bottom:0;right:0;width:34%;
+    display:flex;flex-direction:column;box-shadow:-1px 0 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i{flex:1;box-shadow:0 -1px 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i:first-child{box-shadow:none}
+  .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+`;
+
+// ── useTweaks ───────────────────────────────────────────────────────────────
+// Single source of truth for tweak values. setTweak persists via the host
+// (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
+  // useState-style call doesn't write a "[object Object]" key into the persisted
+  // JSON block.
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    // Same-window signal so in-page listeners (deck-stage rail thumbnails)
+    // can react — the parent message only reaches the host, not peers.
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+// ── TweaksPanel ─────────────────────────────────────────────────────────────
+// Floating shell. Registers the protocol listener BEFORE announcing
+// availability — if the announce ran first, the host's activate could land
+// before our handler exists and the toolbar toggle would silently no-op.
+// The close button posts __edit_mode_dismissed so the host's toolbar toggle
+// flips off in lockstep; the host echoes __deactivate_edit_mode back which
+// is what actually hides the panel.
+function TweaksPanel({ title = 'Tweaks', children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', clampToViewport);
+      return () => window.removeEventListener('resize', clampToViewport);
+    }
+    const ro = new ResizeObserver(clampToViewport);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" data-omelette-chrome=""
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close tweaks"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Layout helpers ──────────────────────────────────────────────────────────
+
+function TweakSection({ label, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value}
+              onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  // The active value is read by pointer-move handlers attached for the lifetime
+  // of a drag — ref it so a stale closure doesn't fire onChange for every move.
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  // Segments wrap mid-word once per-segment width runs out. The track is
+  // ~248px (280 panel − 28 body pad − 4 seg pad), each button loses 12px
+  // to its own padding, and 11.5px system-ui averages ~6.3px/char — so 2
+  // options fit ~16 chars each, 3 fit ~10. Past that (or >3 options), fall
+  // back to a dropdown rather than wrap.
+  const labelLen = (o) => String(typeof o === 'object' ? o.label : o).length;
+  const maxLen = options.reduce((m, o) => Math.max(m, labelLen(o)), 0);
+  const fitsAsSegments = maxLen <= ({ 2: 16, 3: 10 }[options.length] ?? 0);
+  if (!fitsAsSegments) {
+    // <select> emits strings — map back to the original option value so the
+    // fallback stays type-preserving (numbers, booleans) like the segment path.
+    const resolve = (s) => {
+      const m = options.find((o) => String(typeof o === 'object' ? o.value : o) === s);
+      return m === undefined ? s : typeof m === 'object' ? m.value : m;
+    };
+    return <TweakSelect label={label} value={value} options={options}
+                        onChange={(s) => onChange(resolve(s))} />;
+  }
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakSelect({ label, value, options, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <select className="twk-field" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => {
+          const v = typeof o === 'object' ? o.value : o;
+          const l = typeof o === 'object' ? o.label : o;
+          return <option key={v} value={v}>{l}</option>;
+        })}
+      </select>
+    </TweakRow>
+  );
+}
+
+function TweakText({ label, value, placeholder, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value} placeholder={placeholder}
+             onChange={(e) => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+function TweakNumber({ label, value, min, max, step = 1, unit = '', onChange }) {
+  const clamp = (n) => {
+    if (min != null && n < min) return min;
+    if (max != null && n > max) return max;
+    return n;
+  };
+  const startRef = React.useRef({ x: 0, val: 0 });
+  const onScrubStart = (e) => {
+    e.preventDefault();
+    startRef.current = { x: e.clientX, val: value };
+    const decimals = (String(step).split('.')[1] || '').length;
+    const move = (ev) => {
+      const dx = ev.clientX - startRef.current.x;
+      const raw = startRef.current.val + dx * step;
+      const snapped = Math.round(raw / step) * step;
+      onChange(clamp(Number(snapped.toFixed(decimals))));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className="twk-num">
+      <span className="twk-num-lbl" onPointerDown={onScrubStart}>{label}</span>
+      <input type="number" value={value} min={min} max={max} step={step}
+             onChange={(e) => onChange(clamp(Number(e.target.value)))} />
+      {unit && <span className="twk-num-unit">{unit}</span>}
+    </div>
+  );
+}
+
+// Relative-luminance contrast pick — checkmarks drawn over a swatch need to
+// read on both #111 and #fafafa without per-option configuration. Hex input
+// only (#rgb / #rrggbb); named or rgb()/hsl() colors fall through to "light".
+function __twkIsLight(hex) {
+  const h = String(hex).replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.padEnd(6, '0');
+  const n = parseInt(x.slice(0, 6), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return r * 299 + g * 587 + b * 114 > 148000;
+}
+
+const __TwkCheck = ({ light }) => (
+  <svg viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M3 7.2 5.8 10 11 4.2" fill="none" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          stroke={light ? 'rgba(0,0,0,.78)' : '#fff'} />
+  </svg>
+);
+
+// TweakColor — curated color/palette picker. Each option is either a single
+// hex string or an array of 1-5 hex strings; the card adapts — a lone color
+// renders solid, a palette renders colors[0] as the hero (left ~2/3) with the
+// rest stacked in a sharp column on the right. onChange emits the
+// option in the shape it was passed (string stays string, array stays array).
+// Without options it falls back to the native color input for back-compat.
+function TweakColor({ label, value, options, onChange }) {
+  if (!options || !options.length) {
+    return (
+      <div className="twk-row twk-row-h">
+        <div className="twk-lbl"><span>{label}</span></div>
+        <input type="color" className="twk-swatch" value={value}
+               onChange={(e) => onChange(e.target.value)} />
+      </div>
+    );
+  }
+  // Native <input type=color> emits lowercase hex per the HTML spec, so
+  // compare case-insensitively. String() guards JSON.stringify(undefined),
+  // which returns the primitive undefined (no .toLowerCase).
+  const key = (o) => String(JSON.stringify(o)).toLowerCase();
+  const cur = key(value);
+  return (
+    <TweakRow label={label}>
+      <div className="twk-chips" role="radiogroup">
+        {options.map((o, i) => {
+          const colors = Array.isArray(o) ? o : [o];
+          const [hero, ...rest] = colors;
+          const sup = rest.slice(0, 4);
+          const on = key(o) === cur;
+          return (
+            <button key={i} type="button" className="twk-chip" role="radio"
+                    aria-checked={on} data-on={on ? '1' : '0'}
+                    aria-label={colors.join(', ')} title={colors.join(' · ')}
+                    style={{ background: hero }}
+                    onClick={() => onChange(o)}>
+              {sup.length > 0 && (
+                <span>
+                  {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
+                </span>
+              )}
+              {on && <__TwkCheck light={__twkIsLight(hero)} />}
+            </button>
+          );
+        })}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakButton({ label, onClick, secondary = false }) {
+  return (
+    <button type="button" className={secondary ? 'twk-btn secondary' : 'twk-btn'}
+            onClick={onClick}>{label}</button>
+  );
+}
+
+Object.assign(window, {
+  useTweaks, TweaksPanel, TweakSection, TweakRow,
+  TweakSlider, TweakToggle, TweakRadio, TweakSelect,
+  TweakText, TweakNumber, TweakColor, TweakButton,
+});
+
+</script>
+
+<script type="text/babel" data-src-name="data.jsx">
+// ============================================================
+// Dota2Analyzer — static data: heroes + sample matches + LH sessions
+// Hero portraits: Valve CDN (dota_react), 256x144 native ratio
+// ============================================================
+
+const HERO_CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/";
+
+const HEROES = [
+  { id: 1,  name: "Phantom Lancer",   slug: "phantom_lancer" },
+  { id: 2,  name: "Faceless Void",    slug: "faceless_void" },
+  { id: 3,  name: "Drow Ranger",      slug: "drow_ranger" },
+  { id: 4,  name: "Juggernaut",       slug: "juggernaut" },
+  { id: 5,  name: "Phantom Assassin", slug: "phantom_assassin" },
+  { id: 6,  name: "Witch Doctor",     slug: "witch_doctor" },
+  { id: 7,  name: "Abaddon",          slug: "abaddon" },
+  { id: 8,  name: "Clockwerk",        slug: "rattletrap" },
+  { id: 9,  name: "Lion",             slug: "lion" },
+  { id: 10, name: "Undying",          slug: "undying" },
+  { id: 11, name: "Mars",             slug: "mars" },
+  { id: 12, name: "Shadow Shaman",    slug: "shadow_shaman" },
+  { id: 13, name: "Sniper",           slug: "sniper" },
+  { id: 14, name: "Bane",             slug: "bane" },
+  { id: 15, name: "Lich",             slug: "lich" },
+  { id: 16, name: "Pudge",            slug: "pudge" },
+  { id: 17, name: "Ursa",             slug: "ursa" },
+  { id: 18, name: "Queen of Pain",    slug: "queenofpain" },
+  { id: 19, name: "Death Prophet",    slug: "death_prophet" },
+  { id: 20, name: "Magnus",           slug: "magnataur" },
+  { id: 21, name: "Techies",          slug: "techies" },
+  { id: 22, name: "Legion Commander", slug: "legion_commander" },
+  { id: 23, name: "Ogre Magi",        slug: "ogre_magi" },
+  { id: 24, name: "Doom",             slug: "doom_bringer" },
+  { id: 25, name: "Pugna",            slug: "pugna" },
+  { id: 26, name: "Axe",              slug: "axe" },
+  { id: 27, name: "Vengeful Spirit",  slug: "vengefulspirit" },
+  { id: 28, name: "Hoodwink",         slug: "hoodwink" },
+  { id: 29, name: "Dragon Knight",    slug: "dragon_knight" },
+  { id: 30, name: "Disruptor",        slug: "disruptor" },
+  { id: 31, name: "Necrophos",        slug: "necrolyte" },
+  { id: 32, name: "Grimstroke",       slug: "grimstroke" },
+  { id: 33, name: "Jakiro",           slug: "jakiro" },
+  { id: 34, name: "Ringmaster",       slug: "ringmaster" },
+  { id: 35, name: "Anti-Mage",        slug: "antimage" },
+  { id: 36, name: "Luna",             slug: "luna" },
+  { id: 37, name: "Slark",            slug: "slark" },
+  { id: 38, name: "Terrorblade",      slug: "terrorblade" },
+  { id: 39, name: "Spectre",          slug: "spectre" },
+  { id: 40, name: "Medusa",           slug: "medusa" },
+  { id: 41, name: "Morphling",        slug: "morphling" },
+  { id: 42, name: "Lifestealer",      slug: "life_stealer" },
+  { id: 43, name: "Tidehunter",       slug: "tidehunter" },
+  { id: 44, name: "Centaur Warrunner",slug: "centaur" }
+];
+
+const heroById = (id) => HEROES.find((h) => h.id === id) || null;
+const heroImg = (id) => {
+  const h = heroById(id);
+  return h ? HERO_CDN + h.slug + ".png" : null;
+};
+
+// ------------------------------------------------------------
+// Sample matches (newest first by played_at)
+// ------------------------------------------------------------
+const SEED_MATCHES = [
+  {
+    id: 14, played_at: "2026-06-09", patch: "7.39",
+    my_hero_id: 1, my_support_id: 6, enemy_offlane_id: 22, enemy_support_id: 23,
+    networth_at_10: 4350, lane_result: "won", game_result: "win",
+    lane_notes: "Лега без сапа первые 3 минуты — спокойно добивал под агром. Огр пришёл на 4й, начали трейдить, но ВД дизейблил.",
+    lane_improvements: "Можно было раньше купить вандшарду — пара смертей крипов впустую.",
+    game_analysis: "После лайна нормально раскидал иллюзии по карте, дифузал к 18й. Дрались только когда у меня был ульт.",
+    game_improvements: "Дважды телепортировался на сейв без обзора — рискованно.",
+    game_went_well: "Тайминг дифузала, контроль рун, не умер ни разу до 25й."
+  },
+  {
+    id: 13, played_at: "2026-06-08", patch: "7.39",
+    my_hero_id: 2, my_support_id: 15, enemy_offlane_id: 24, enemy_support_id: 25,
+    networth_at_10: 3100, lane_result: "even", game_result: "loss",
+    lane_notes: "Дум фармил лес с 1го уровня, пугна давила денаем. Лич помогал держать равновесие.",
+    lane_improvements: "Слишком много стоял на опыте, когда можно было тянуть большую тягу.",
+    game_analysis: "Купил мидас на 14й — поздно. Дум к 25й стал неубиваемым, мои хроносферы ловили по одному.",
+    game_improvements: "Мидас либо до 12й, либо не покупать. Хроно надо беречь для их керри, а не тратить на сапов.",
+    game_went_well: "Две хорошие хроны в защите трона — затянули игру на 15 минут."
+  },
+  {
+    id: 12, played_at: "2026-06-06", patch: "7.39",
+    my_hero_id: 3, my_support_id: 27, enemy_offlane_id: 26, enemy_support_id: 12,
+    networth_at_10: 2650, lane_result: "lost", game_result: "loss",
+    lane_notes: "Акс зашёл за спину со спирали, шаман сразу шаканул — двойное убийство на 2й минуте. Дальше лайн не встал.",
+    lane_improvements: "Стоять дальше от деревьев, варды на их заход. После первой смерти надо было свапаться с мидом.",
+    game_analysis: "Без фарма дровка бесполезна. Пыталась пушить сайды, но акс с блинком ловил.",
+    game_improvements: "Раньше признать проигранный лайн и уйти в лес/другую линию.",
+    game_went_well: "Хороший деф вышек глейвами с дистанции."
+  },
+  {
+    id: 11, played_at: "2026-06-04", patch: "7.39",
+    my_hero_id: 4, my_support_id: 28, enemy_offlane_id: 10, enemy_support_id: 9,
+    networth_at_10: 4020, lane_result: "won", game_result: "win",
+    lane_notes: "Зомби без томбы до 6го — худвинк выжигала ману лиону. Спин разменивал все попытки трейда.",
+    lane_improvements: "Пару раз жадничал под вышкой без хила.",
+    game_analysis: "Быстрый бф к 16й, дальше снежный ком. Омнислэш всегда в цель.",
+    game_improvements: "",
+    game_went_well: "Дисциплина по фарм-паттерну: линия — лес — линия, без простоев."
+  },
+  {
+    id: 10, played_at: "2026-06-02", patch: "7.39",
+    my_hero_id: 5, my_support_id: 30, enemy_offlane_id: 11, enemy_support_id: 32,
+    networth_at_10: 3380, lane_result: "even", game_result: "win",
+    lane_notes: "Марс копьём отжимал от крипов, грим мазал чернилами. Дизраптор глимпсом возвращал марса под вышку — равный лайн.",
+    lane_improvements: "Можно было чаще кидать даггер в денай, мана позволяла.",
+    game_analysis: "Сложная середина — марс с ареной ловил. Решила игру покупка бкб на 22й.",
+    game_improvements: "Не ходить по карте без обзора, дважды чуть не поймали.",
+    game_went_well: "Терпение до бкб, потом 3 файта подряд с рампагой в последнем."
+  },
+  {
+    id: 9, played_at: "2026-05-31", patch: "7.39",
+    my_hero_id: 17, my_support_id: 14, enemy_offlane_id: 29, enemy_support_id: 33,
+    networth_at_10: 4480, lane_result: "won", game_result: "win",
+    lane_notes: "Бейн усыплял ДК на каждый заход — фри лайн. Джакиро только лениво кидал дыхание.",
+    lane_improvements: "—",
+    game_analysis: "Рошан на 16й с бейном, дальше темп через аегис.",
+    game_improvements: "После второго роша расслабился, отдал ненужную смерть на хг.",
+    game_went_well: "Ранний рош, контроль темпа, блинк-инициации."
+  },
+  {
+    id: 8, played_at: "2026-05-29", patch: "7.38",
+    my_hero_id: 1, my_support_id: 7, enemy_offlane_id: 31, enemy_support_id: 16,
+    networth_at_10: 2900, lane_result: "lost", game_result: "loss",
+    lane_notes: "Некр и пудж постоянно без маны, но жали кнопки по кд. Абаддон не вытягивал размены — некр перефармливал.",
+    lane_improvements: "Меньше трейдиться с некром в его ауре, играть от отвода.",
+    game_analysis: "Некр с радиком к 28й, иллюзии таяли. Затяжная игра не в нашу пользу.",
+    game_improvements: "Собрать манту раньше диффузала против некра? Спорно, но иллюзии умирали слишком быстро.",
+    game_went_well: "Сплит-пуш держал две линии, дотянули до 50й."
+  },
+  {
+    id: 7, played_at: "2026-05-27", patch: "7.38",
+    my_hero_id: 3, my_support_id: 6, enemy_offlane_id: 8, enemy_support_id: 21,
+    networth_at_10: 3550, lane_result: "even", game_result: "win",
+    lane_notes: "Клок прыгал коготками, но ВД сразу же давал каск. Течис минировал лес — фармить было неприятно.",
+    lane_improvements: "Купить раньше квеллинг, добивание под вышкой страдало.",
+    game_analysis: "Выиграли через грамотные покупки — гем на сапорте закрыл мины.",
+    game_improvements: "Чуть раньше начать пушить мид, давали много пространства.",
+    game_went_well: "Позиционирование в файтах — клок ни разу не докатился."
+  },
+  {
+    id: 6, played_at: "2026-05-25", patch: "7.38",
+    my_hero_id: 2, my_support_id: 12, enemy_offlane_id: 20, enemy_support_id: 13,
+    networth_at_10: 3720, lane_result: "won", game_result: "loss",
+    lane_notes: "Шаман закусывал магнуса на каждом заходе. Снайпер на лайне бесполезен — выиграли размены.",
+    lane_improvements: "",
+    game_analysis: "Прокаст магнуса решал каждый файт — РП ловило 3+. Снайпер с дистанции добивал. Хроно не успевал поставить.",
+    game_improvements: "Бкб до 25й обязателен против магнуса. Заходить в файт после его РП, а не до.",
+    game_went_well: "Лайн и первые 15 минут по фарму шли с опережением."
+  },
+  {
+    id: 5, played_at: "2026-05-23", patch: "7.38",
+    my_hero_id: 4, my_support_id: 9, enemy_offlane_id: 34, enemy_support_id: 6,
+    networth_at_10: 3940, lane_result: "won", game_result: "win",
+    lane_notes: "Рингмастер — странный лайн, много непонятных кнопок, но урона мало. Лион финганул обоих на 5й.",
+    lane_improvements: "Внимательнее с хилом ВД, пару раз дрался в его каск.",
+    game_analysis: "Ровная игра, выиграли мид-гейм за счёт ульты лиона по кд.",
+    game_improvements: "—",
+    game_went_well: "Синергия с лионом: стан → спин, ни одного промаха."
+  },
+  {
+    id: 4, played_at: "2026-05-21", patch: "7.38",
+    my_hero_id: 5, my_support_id: 27, enemy_offlane_id: 22, enemy_support_id: 18,
+    networth_at_10: 2480, lane_result: "lost", game_result: "loss",
+    lane_notes: "Лега дуэлила на 6м — венга свапнула, но обе умерли. Квопа с мида роумила без ответа.",
+    lane_improvements: "Следить за миссами мида, играть от своей вышки после 6го уровня леги.",
+    game_analysis: "Лега набрала урон с дуэлей и стала неостановима. Фантомка без фарма — не герой.",
+    game_improvements: "Запросить помощь мида/леса раньше, лайн был проигран уже к 8й минуте.",
+    game_went_well: "Несколько хороших блюр-доджей, выжила в безнадёжных ситуациях."
+  },
+  {
+    id: 3, played_at: "2026-05-19", patch: "7.38",
+    my_hero_id: 17, my_support_id: 15, enemy_offlane_id: 24, enemy_support_id: 19,
+    networth_at_10: 3850, lane_result: "even", game_result: "win",
+    lane_notes: "Дум жрал крипа и фармил спокойно, ДП пушила волны. Лич замораживал — держали равновесие.",
+    lane_improvements: "Можно было агрессивнее на 7м с ультой, дум без сапа стоял.",
+    game_analysis: "Ключ — варды на их лес и ловля ДП до файтов.",
+    game_improvements: "",
+    game_went_well: "Тащил файты ультой по думу, лич сейвил щитом."
+  },
+  {
+    id: 2, played_at: "2026-05-17", patch: "7.38",
+    my_hero_id: 1, my_support_id: 30, enemy_offlane_id: 26, enemy_support_id: 33,
+    networth_at_10: 3260, lane_result: "even", game_result: "win",
+    lane_notes: "Акс крутился в крипах, джакиро поджигал. Дизраптор глимпсами срывал каждый его заход.",
+    lane_improvements: "Точнее блокировать первую волну, лайн уехал к их вышке.",
+    game_analysis: "Классическая ПЛ-игра: тихий фарм до 25й, потом карта в иллюзиях.",
+    game_improvements: "Один раз попал в статик стром без бкб — повезло выжить.",
+    game_went_well: "Маппинг иллюзий, давление на все три линии одновременно."
+  },
+  {
+    id: 1, played_at: "2026-05-15", patch: "7.38",
+    my_hero_id: 3, my_support_id: 28, enemy_offlane_id: 10, enemy_support_id: 16,
+    networth_at_10: 3010, lane_result: "lost", game_result: "win",
+    lane_notes: "Зомби с томбой на 3й — лайн встал. Пудж хукал из тумана, худвинк дважды спасала выстрелом.",
+    lane_improvements: "Сразу уходить с лайна при томбе, не кормить плеть.",
+    game_analysis: "Ушла фармить лес и сайды, вернулась к 20й с мс. Зомби к лейту бесполезен.",
+    game_improvements: "Быстрее принимать решение о ротации, минут 5 потеряла впустую.",
+    game_went_well: "Не тильтанула после лайна, отфармилась и решила лейт."
+  }
+];
+
+// ------------------------------------------------------------
+// LH trainer sessions (newest first)
+// ------------------------------------------------------------
+const SEED_LH_SESSIONS = [
+  { id: 9, done_at: "2026-06-09", hero_id: 1, last_hits: 86, total: 107, notes: "Лучший результат, фокус на агро-таймингах" },
+  { id: 8, done_at: "2026-06-07", hero_id: 3, last_hits: 71, total: 104, notes: "" },
+  { id: 7, done_at: "2026-06-05", hero_id: 1, last_hits: 79, total: 105, notes: "" },
+  { id: 6, done_at: "2026-06-02", hero_id: 4, last_hits: 74, total: 102, notes: "Без квеллинга" },
+  { id: 5, done_at: "2026-05-30", hero_id: 3, last_hits: 63, total: 103, notes: "Сложно с анимацией после ПЛ" },
+  { id: 4, done_at: "2026-05-27", hero_id: 1, last_hits: 72, total: 106, notes: "" },
+  { id: 3, done_at: "2026-05-24", hero_id: 4, last_hits: 66, total: 101, notes: "" },
+  { id: 2, done_at: "2026-05-21", hero_id: 1, last_hits: 64, total: 105, notes: "Первая сессия после перерыва" },
+  { id: 1, done_at: "2026-05-18", hero_id: 3, last_hits: 49, total: 100, notes: "Разогрев" }
+];
+
+Object.assign(window, { HEROES, HERO_CDN, heroById, heroImg, SEED_MATCHES, SEED_LH_SESSIONS });
+
+</script>
+
+<script type="text/babel" data-src-name="components.jsx">
+// ============================================================
+// Dota2Analyzer — shared UI components
+// ============================================================
+
+const { useState, useEffect, useRef, useMemo } = React;
+
+// ---- date helpers -------------------------------------------------
+const MONTHS_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDate(iso) {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS_EN[m - 1]} ${d}`;
+}
+function fmtDateFull(iso) {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS_EN[m - 1]} ${d}, ${y}`;
+}
+function todayISO() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+const fmtNum = (n) => (n == null || n === "" ? "—" : Number(n).toLocaleString("en-US"));
+
+// ---- HeroPortrait -------------------------------------------------
+// Valve portraits are 256x144 (16:9). size = height in px.
+function HeroPortrait({ heroId, size = 36, dimmed = false, ring = null, title = null }) {
+  const hero = heroById(heroId);
+  const w = Math.round(size * (16 / 9));
+  if (!hero) {
+    return (
+      <div
+        className="hero-portrait hero-portrait-empty"
+        style={{ width: w, height: size }}
+        title="No hero"
+      >
+        <span>—</span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={"hero-portrait" + (dimmed ? " dimmed" : "")}
+      style={{ width: w, height: size, boxShadow: ring ? `0 0 0 1.5px ${ring}` : undefined }}
+      title={title || hero.name}
+    >
+      <img src={heroImg(heroId)} alt={hero.name} loading="lazy" draggable="false" />
+    </div>
+  );
+}
+
+// ---- Chips --------------------------------------------------------
+function ResultChip({ result, style: styleOverride }) {
+  const win = result === "win";
+  return (
+    <span className={"chip chip-result " + (win ? "chip-win" : "chip-loss")} style={styleOverride}>
+      {win ? "WIN" : "LOSS"}
+    </span>
+  );
+}
+
+function LaneChip({ lane }) {
+  if (!lane) return <span className="chip chip-lane chip-lane-none">lane —</span>;
+  const cls = lane === "won" ? "chip-lane-won" : lane === "lost" ? "chip-lane-lost" : "chip-lane-even";
+  return <span className={"chip chip-lane " + cls}>lane {lane}</span>;
+}
+
+function NWBadge({ value }) {
+  if (value == null || value === "") return null;
+  return (
+    <span className="nw-badge" title="Net worth at 10:00">
+      <span className="nw-coin"></span>
+      {fmtNum(value)}
+    </span>
+  );
+}
+
+// ---- Segmented control -------------------------------------------
+function Segmented({ options, value, onChange, size = "md" }) {
+  return (
+    <div className={"segmented segmented-" + size} role="radiogroup">
+      {options.map((opt) => {
+        const v = typeof opt === "string" ? opt : opt.value;
+        const label = typeof opt === "string" ? opt : opt.label;
+        const tone = typeof opt === "object" ? opt.tone : null;
+        const active = value === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            className={
+              "segmented-btn" + (active ? " active" : "") + (active && tone ? " tone-" + tone : "")
+            }
+            onClick={() => onChange(v)}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---- HeroPicker ---------------------------------------------------
+// Searchable dropdown with portraits. recentIds float to the top.
+function HeroPicker({ value, onChange, placeholder = "Search hero…", recentIds = [], allowClear = true, autoFocus = false }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [hi, setHi] = useState(0);
+  const rootRef = useRef(null);
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+  const hero = value ? heroById(value) : null;
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = HEROES.slice();
+    if (q) {
+      list = list.filter((h) => h.name.toLowerCase().includes(q));
+      list.sort((a, b) => {
+        const ai = a.name.toLowerCase().indexOf(q);
+        const bi = b.name.toLowerCase().indexOf(q);
+        return ai - bi || a.name.localeCompare(b.name);
+      });
+    } else {
+      const rank = (h) => {
+        const ri = recentIds.indexOf(h.id);
+        return ri === -1 ? 999 : ri;
+      };
+      list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [query, recentIds]);
+
+  useEffect(() => {
+    const onDoc = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  useEffect(() => { setHi(0); }, [query, open]);
+
+  useEffect(() => {
+    if (!listRef.current) return;
+    const el = listRef.current.children[hi];
+    if (el) {
+      const { offsetTop, offsetHeight } = el;
+      const { scrollTop, clientHeight } = listRef.current;
+      if (offsetTop < scrollTop) listRef.current.scrollTop = offsetTop;
+      else if (offsetTop + offsetHeight > scrollTop + clientHeight)
+        listRef.current.scrollTop = offsetTop + offsetHeight - clientHeight;
+    }
+  }, [hi]);
+
+  const pick = (h) => {
+    onChange(h ? h.id : null);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const onKey = (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setHi((i) => Math.min(i + 1, results.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setHi((i) => Math.max(i - 1, 0)); }
+    else if (e.key === "Enter") { e.preventDefault(); if (results[hi]) pick(results[hi]); }
+    else if (e.key === "Escape") { setOpen(false); }
+  };
+
+  return (
+    <div className="hero-picker" ref={rootRef}>
+      {open ? (
+        <div className="hero-picker-search">
+          <input
+            ref={inputRef}
+            autoFocus
+            value={query}
+            placeholder={placeholder}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onKey}
+          />
+        </div>
+      ) : (
+        <button type="button" className={"hero-picker-trigger" + (hero ? " has-value" : "")} onClick={() => setOpen(true)}>
+          {hero ? (
+            <span className="hero-picker-value">
+              <HeroPortrait heroId={hero.id} size={24} />
+              <span className="hero-picker-name">{hero.name}</span>
+            </span>
+          ) : (
+            <span className="hero-picker-placeholder">{placeholder}</span>
+          )}
+          <span className="hero-picker-caret">▾</span>
+        </button>
+      )}
+      {open && (
+        <div className="hero-picker-pop">
+          <div className="hero-picker-list" ref={listRef}>
+            {results.length === 0 && <div className="hero-picker-none">No heroes found</div>}
+            {results.map((h, i) => (
+              <button
+                key={h.id}
+                type="button"
+                className={"hero-picker-item" + (i === hi ? " hl" : "") + (h.id === value ? " selected" : "")}
+                onMouseEnter={() => setHi(i)}
+                onClick={() => pick(h)}
+              >
+                <HeroPortrait heroId={h.id} size={22} />
+                <span>{h.name}</span>
+                {!query && recentIds.includes(h.id) && <span className="hero-picker-recent">recent</span>}
+              </button>
+            ))}
+          </div>
+          {allowClear && value && (
+            <button type="button" className="hero-picker-clear" onClick={() => pick(null)}>
+              Clear selection
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- Misc form bits ----------------------------------------------
+function Field({ label, hint, children, className = "" }) {
+  return (
+    <label className={"field " + className}>
+      <span className="field-label">
+        {label}
+        {hint && <span className="field-hint">{hint}</span>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+// share -> color on red→gold→green scale (LH trainer)
+function shareColor(share) {
+  // share in 0..1; red < .45, gold ~ .5, green > .55
+  const clamped = Math.max(0.35, Math.min(0.65, share));
+  const t = (clamped - 0.35) / 0.3; // 0..1
+  const hue = 25 + t * 115; // 25 (red) → 140 (green)
+  return `oklch(0.72 0.14 ${hue.toFixed(0)})`;
+}
+
+Object.assign(window, {
+  fmtDate, fmtDateFull, todayISO, fmtNum,
+  HeroPortrait, ResultChip, LaneChip, NWBadge,
+  Segmented, HeroPicker, Field, shareColor
+});
+
+</script>
+
+<script type="text/babel" data-src-name="matches-screen.jsx">
+// ============================================================
+// Dota2Analyzer — Matches screen (home): filters, aggregates,
+// accordion rows with lane/game notes
+// ============================================================
+
+function MatchesScreen({ matches, onEdit, onDelete, highlightId, tweaks }) {
+  const { useState, useMemo } = React;
+  const [filterMyHero, setFilterMyHero] = useState(null);
+  const [filterEnemy, setFilterEnemy] = useState(null);
+  const [filterResult, setFilterResult] = useState("all");
+  const [search, setSearch] = useState("");
+  const [expandedId, setExpandedId] = useState(highlightId || null);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return matches.filter((m) => {
+      if (filterMyHero && m.my_hero_id !== filterMyHero) return false;
+      if (filterEnemy && m.enemy_offlane_id !== filterEnemy && m.enemy_support_id !== filterEnemy) return false;
+      if (filterResult !== "all" && m.game_result !== filterResult) return false;
+      if (q) {
+        const hay = [
+          m.lane_notes, m.lane_improvements, m.game_analysis,
+          m.game_improvements, m.game_went_well
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [matches, filterMyHero, filterEnemy, filterResult, search]);
+
+  const agg = useMemo(() => {
+    const games = filtered.length;
+    const wins = filtered.filter((m) => m.game_result === "win").length;
+    const nws = filtered.map((m) => m.networth_at_10).filter((v) => v != null && v !== "");
+    return {
+      games,
+      winrate: games ? Math.round((wins / games) * 100) : null,
+      avgNW: nws.length ? Math.round(nws.reduce((a, b) => a + b, 0) / nws.length) : null
+    };
+  }, [filtered]);
+
+  const hasFilters = filterMyHero || filterEnemy || filterResult !== "all" || search.trim();
+
+  return (
+    <div className="screen" data-screen-label="Matches">
+      {/* Aggregates */}
+      <div className="agg-bar">
+        <div className="agg-stat">
+          <span className="agg-value">{agg.games}</span>
+          <span className="agg-label">{hasFilters ? "games (filtered)" : "games"}</span>
+        </div>
+        <div className="agg-divider"></div>
+        <div className="agg-stat">
+          <span className="agg-value" style={agg.winrate != null ? { color: agg.winrate >= 50 ? "var(--green)" : "var(--red)" } : undefined}>
+            {agg.winrate != null ? agg.winrate + "%" : "—"}
+          </span>
+          <span className="agg-label">winrate</span>
+        </div>
+        <div className="agg-divider"></div>
+        <div className="agg-stat">
+          <span className="agg-value agg-gold">{agg.avgNW != null ? fmtNum(agg.avgNW) : "—"}</span>
+          <span className="agg-label">avg NW@10</span>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="filter-bar">
+        <div className="filter-item filter-hero">
+          <span className="filter-label">My hero</span>
+          <HeroPicker value={filterMyHero} onChange={setFilterMyHero} placeholder="Any" />
+        </div>
+        <div className="filter-item filter-hero">
+          <span className="filter-label">Enemy</span>
+          <HeroPicker value={filterEnemy} onChange={setFilterEnemy} placeholder="Any" />
+        </div>
+        <div className="filter-item">
+          <span className="filter-label">Result</span>
+          <Segmented
+            size="sm"
+            value={filterResult}
+            onChange={setFilterResult}
+            options={[
+              { value: "all", label: "All" },
+              { value: "win", label: "Win", tone: "green" },
+              { value: "loss", label: "Loss", tone: "red" }
+            ]}
+          />
+        </div>
+        <div className="filter-item filter-search">
+          <input
+            className="search-input"
+            type="search"
+            placeholder="Search notes…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Rows */}
+      <div className="match-list">
+        {filtered.length === 0 && (
+          <div className="empty-state">No matches found. Adjust the filters or add a new analysis.</div>
+        )}
+        {filtered.map((m) => (
+          <MatchRow
+            key={m.id}
+            match={m}
+            expanded={expandedId === m.id}
+            highlighted={highlightId === m.id}
+            onToggle={() => setExpandedId(expandedId === m.id ? null : m.id)}
+            onEdit={() => onEdit(m.id)}
+            onDelete={() => onDelete(m.id)}
+            tweaks={tweaks}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MatchRow({ match: m, expanded, highlighted, onToggle, onEdit, onDelete, tweaks }) {
+  const { useState } = React;
+  const [confirming, setConfirming] = useState(false);
+  const compact = tweaks.density === "compact";
+  const pSize = compact ? 30 : 36;
+
+  return (
+    <div className={"match-row-wrap" + (expanded ? " expanded" : "") + (highlighted ? " highlighted" : "")}>
+      <button type="button" className={"match-row" + (compact ? " compact" : "")} onClick={onToggle}>
+        {/* Heroes */}
+        <div className="row-heroes">
+          <div className="hero-pair">
+            <HeroPortrait heroId={m.my_hero_id} size={pSize + 8} />
+            <HeroPortrait heroId={m.my_support_id} size={pSize} />
+          </div>
+          <span className="vs">vs</span>
+          <div className="hero-pair">
+            <HeroPortrait heroId={m.enemy_offlane_id} size={pSize} />
+            <HeroPortrait heroId={m.enemy_support_id} size={pSize} />
+          </div>
+        </div>
+
+        {/* Middle meta */}
+        <div className="row-meta">
+          <span className="meta-date">{fmtDate(m.played_at)}</span>
+          <NWBadge value={m.networth_at_10} />
+          <LaneChip lane={m.lane_result} />
+        </div>
+
+        {/* Result */}
+        <div className="row-result">
+          <ResultChip result={m.game_result} />
+          <span className={"row-caret" + (expanded ? " open" : "")}>▾</span>
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="match-detail">
+          <div className="detail-cols">
+            <div className="detail-col">
+              <div className="detail-col-title">Lane</div>
+              <NoteBlock label="Примечания" text={m.lane_notes} />
+              <NoteBlock label="Что можно было улучшить" text={m.lane_improvements} />
+            </div>
+            <div className="detail-col">
+              <div className="detail-col-title">Game</div>
+              <NoteBlock label="Постанализ по игре" text={m.game_analysis} />
+              <NoteBlock label="Что можно было улучшить" text={m.game_improvements} />
+              <NoteBlock label="Что получилось хорошо" text={m.game_went_well} good />
+            </div>
+          </div>
+          <div className="detail-actions">
+            <span className="detail-fulldate">{fmtDateFull(m.played_at)}</span>
+            <div className="detail-btns">
+              <button type="button" className="btn btn-ghost" onClick={onEdit}>Edit</button>
+              {confirming ? (
+                <span className="confirm-group">
+                  <span className="confirm-label">Delete?</span>
+                  <button type="button" className="btn btn-danger" onClick={onDelete}>Yes</button>
+                  <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)}>No</button>
+                </span>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-ghost-danger" onClick={() => setConfirming(true)}>Delete</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NoteBlock({ label, text, good = false }) {
+  if (!text || text.trim() === "" || text.trim() === "—") return null;
+  return (
+    <div className={"note-block" + (good ? " note-good" : "")}>
+      <div className="note-label">{label}</div>
+      <div className="note-text">{text}</div>
+    </div>
+  );
+}
+
+Object.assign(window, { MatchesScreen });
+
+</script>
+
+<script type="text/babel" data-src-name="entry-screen.jsx">
+// ============================================================
+// Dota2Analyzer — New entry / Edit screen (post-game form)
+// Optimized for <2 min entry: heroes row, quick facts, lane
+// notes; game post-analysis collapsed by default.
+// ============================================================
+
+const EMPTY_MATCH = {
+  played_at: null, patch: "",
+  my_hero_id: null, my_support_id: null, enemy_offlane_id: null, enemy_support_id: null,
+  networth_at_10: "", lane_result: null, game_result: null,
+  lane_notes: "", lane_improvements: "",
+  game_analysis: "", game_improvements: "", game_went_well: ""
+};
+
+function EntryScreen({ editMatch, lastPatch, recentMyHeroIds, onSave, onCancel }) {
+  const { useState } = React;
+  const isEdit = !!editMatch;
+  const [form, setForm] = useState(() =>
+    isEdit
+      ? { ...editMatch }
+      : { ...EMPTY_MATCH, played_at: todayISO(), patch: lastPatch || "" }
+  );
+  const hasGameNotes = !!(form.game_analysis || form.game_improvements || form.game_went_well);
+  const [showGame, setShowGame] = useState(isEdit ? hasGameNotes : false);
+  const [tried, setTried] = useState(false);
+
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  const valid = form.my_hero_id && form.game_result;
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!valid) { setTried(true); return; }
+    onSave({
+      ...form,
+      networth_at_10: form.networth_at_10 === "" ? null : Number(form.networth_at_10)
+    });
+  };
+
+  return (
+    <div className="screen screen-narrow" data-screen-label={isEdit ? "Edit match" : "New entry"}>
+      <form className="entry-form" onSubmit={submit}>
+        <div className="entry-head">
+          <h2>{isEdit ? "Edit match" : "Post-game entry"}</h2>
+          {isEdit && <p className="entry-sub">{"Editing analysis from " + fmtDateFull(form.played_at)}</p>}
+        </div>
+
+        {/* Hero row */}
+        <div className="panel">
+          <div className="hero-slots">
+            <Field label="My hero" hint="required" className={tried && !form.my_hero_id ? "field-error" : ""}>
+              <HeroPicker value={form.my_hero_id} onChange={(v) => set("my_hero_id", v)} recentIds={recentMyHeroIds} placeholder="Search hero…" allowClear={false} />
+            </Field>
+            <Field label="My support">
+              <HeroPicker value={form.my_support_id} onChange={(v) => set("my_support_id", v)} placeholder="Search hero…" />
+            </Field>
+            <div className="hero-slots-vs">vs</div>
+            <Field label="Enemy offlane">
+              <HeroPicker value={form.enemy_offlane_id} onChange={(v) => set("enemy_offlane_id", v)} placeholder="Search hero…" />
+            </Field>
+            <Field label="Enemy support">
+              <HeroPicker value={form.enemy_support_id} onChange={(v) => set("enemy_support_id", v)} placeholder="Search hero…" />
+            </Field>
+          </div>
+        </div>
+
+        {/* Quick facts */}
+        <div className="panel">
+          <div className="quick-facts">
+            <Field label="NW @ 10:00">
+              <input
+                className="input input-num"
+                type="number" min="0" step="50" placeholder="4200"
+                value={form.networth_at_10}
+                onChange={(e) => set("networth_at_10", e.target.value)}
+              />
+            </Field>
+            <Field label="Lane result">
+              <Segmented
+                value={form.lane_result}
+                onChange={(v) => set("lane_result", v === form.lane_result ? null : v)}
+                options={[
+                  { value: "won", label: "Won", tone: "green" },
+                  { value: "even", label: "Even" },
+                  { value: "lost", label: "Lost", tone: "red" }
+                ]}
+              />
+            </Field>
+            <Field label="Game result" hint="required" className={tried && !form.game_result ? "field-error" : ""}>
+              <Segmented
+                value={form.game_result}
+                onChange={(v) => set("game_result", v)}
+                options={[
+                  { value: "win", label: "Win", tone: "green" },
+                  { value: "loss", label: "Loss", tone: "red" }
+                ]}
+              />
+            </Field>
+            <Field label="Date">
+              <input className="input input-date" type="date" value={form.played_at || ""} onChange={(e) => set("played_at", e.target.value)} />
+            </Field>
+          </div>
+        </div>
+
+        {/* Notes */}
+        <div className="entry-notes">
+          <div className="panel">
+            <div className="panel-title">Lane</div>
+            <Field label="Примечания">
+              <textarea className="input ta" rows="4" placeholder="Как прошёл лайн, ключевые моменты…" value={form.lane_notes} onChange={(e) => set("lane_notes", e.target.value)}></textarea>
+            </Field>
+            <Field label="Что можно было улучшить">
+              <textarea className="input ta" rows="3" placeholder="Конкретные ошибки на лайне…" value={form.lane_improvements} onChange={(e) => set("lane_improvements", e.target.value)}></textarea>
+            </Field>
+          </div>
+
+          <div className="panel">
+            <div className="panel-title">Game</div>
+            {!showGame ? (
+              <button type="button" className="btn btn-expand" onClick={() => setShowGame(true)}>
+                + Add game post-analysis
+              </button>
+            ) : (
+              <React.Fragment>
+                <Field label="Постанализ по игре">
+                  <textarea className="input ta" rows="4" placeholder="Что определило исход игры…" value={form.game_analysis} onChange={(e) => set("game_analysis", e.target.value)}></textarea>
+                </Field>
+                <Field label="Что можно было улучшить">
+                  <textarea className="input ta" rows="3" value={form.game_improvements} onChange={(e) => set("game_improvements", e.target.value)}></textarea>
+                </Field>
+                <Field label="Что получилось хорошо">
+                  <textarea className="input ta" rows="3" value={form.game_went_well} onChange={(e) => set("game_went_well", e.target.value)}></textarea>
+                </Field>
+              </React.Fragment>
+            )}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="entry-actions">
+          {tried && !valid && <span className="form-error">Pick your hero and the game result.</span>}
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="btn btn-primary">{isEdit ? "Save changes" : "Save match"}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+Object.assign(window, { EntryScreen, EMPTY_MATCH });
+
+</script>
+
+<script type="text/babel" data-src-name="trainer-screen.jsx">
+// ============================================================
+// Dota2Analyzer — Last-hit trainer screen
+// Entry form + sessions table + share-over-time line chart
+// ============================================================
+
+function TrainerScreen({ sessions, onAdd, onDelete }) {
+  const { useState, useMemo } = React;
+  const [heroId, setHeroId] = useState(null);
+  const [lastHits, setLastHits] = useState("");
+  const [total, setTotal] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [notes, setNotes] = useState("");
+  const [tried, setTried] = useState(false);
+
+  const share = lastHits !== "" && total !== "" && Number(total) > 0
+    ? Number(lastHits) / Number(total)
+    : null;
+
+  const valid = heroId && lastHits !== "" && total !== "" && Number(total) > 0 && Number(lastHits) <= Number(total);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!valid) { setTried(true); return; }
+    onAdd({
+      done_at: date, hero_id: heroId,
+      last_hits: Number(lastHits), total: Number(total),
+      notes: notes.trim()
+    });
+    setLastHits(""); setTotal(""); setNotes(""); setTried(false);
+  };
+
+  return (
+    <div className="screen" data-screen-label="Trainer">
+      <div className="trainer-grid">
+        {/* Entry form */}
+        <form className="panel trainer-form" onSubmit={submit}>
+          <div className="panel-title">Log a session</div>
+          <Field label="Hero" className={tried && !heroId ? "field-error" : ""}>
+            <HeroPicker value={heroId} onChange={setHeroId} placeholder="Search hero…" allowClear={false} />
+          </Field>
+          <div className="trainer-nums">
+            <Field label="Добито" className={tried && lastHits === "" ? "field-error" : ""}>
+              <input className="input input-num" type="number" min="0" placeholder="72" value={lastHits} onChange={(e) => setLastHits(e.target.value)} />
+            </Field>
+            <Field label="Всего" className={tried && total === "" ? "field-error" : ""}>
+              <input className="input input-num" type="number" min="1" placeholder="105" value={total} onChange={(e) => setTotal(e.target.value)} />
+            </Field>
+            <div className="share-preview">
+              <span className="field-label">Share</span>
+              <span className="share-value" style={share != null ? { color: shareColor(share) } : undefined}>
+                {share != null ? Math.round(share * 100) + "%" : "—"}
+              </span>
+            </div>
+          </div>
+          <Field label="Date">
+            <input className="input input-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          <Field label="Notes" hint="optional">
+            <input className="input" type="text" placeholder="Без квеллинга, фокус на денаях…" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
+          {tried && !valid && <span className="form-error">Pick a hero and enter valid numbers (добито ≤ всего).</span>}
+          <button type="submit" className="btn btn-primary">Add session</button>
+        </form>
+
+        {/* Chart */}
+        <div className="panel trainer-chart-panel">
+          <div className="panel-title">Share over time</div>
+          <ShareChart sessions={sessions} />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="panel trainer-table-panel">
+        <div className="panel-title">Sessions</div>
+        <table className="lh-table">
+          <thead>
+            <tr>
+              <th>Date</th><th>Hero</th>
+              <th className="num">Добито</th><th className="num">Всего</th><th className="num">Share</th>
+              <th>Notes</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {sessions.length === 0 && (
+              <tr><td colSpan="7" className="empty-state">No sessions yet.</td></tr>
+            )}
+            {sessions.map((s) => {
+              const sh = s.last_hits / s.total;
+              const hero = heroById(s.hero_id);
+              return (
+                <tr key={s.id}>
+                  <td className="lh-date">{fmtDate(s.done_at)}</td>
+                  <td>
+                    <span className="lh-hero">
+                      <HeroPortrait heroId={s.hero_id} size={22} />
+                      <span>{hero ? hero.name : "—"}</span>
+                    </span>
+                  </td>
+                  <td className="num">{s.last_hits}</td>
+                  <td className="num">{s.total}</td>
+                  <td className="num">
+                    <span className="lh-share" style={{ color: shareColor(sh) }}>{Math.round(sh * 100)}%</span>
+                  </td>
+                  <td className="lh-notes">{s.notes || ""}</td>
+                  <td className="lh-del">
+                    <button type="button" className="btn-x" title="Delete session" onClick={() => onDelete(s.id)}>✕</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---- SVG line chart: share over time, one line per hero ----------
+const CHART_COLORS = ["#c9a45c", "#5b8dd9", "#5da336", "#b46ad4", "#c23c2a", "#4db6ac"];
+
+function ShareChart({ sessions }) {
+  const { useMemo, useState } = React;
+  const [hover, setHover] = useState(null); // {heroId, i, x, y, label}
+
+  const data = useMemo(() => {
+    const sorted = sessions.slice().sort((a, b) => a.done_at.localeCompare(b.done_at));
+    const byHero = new Map();
+    sorted.forEach((s) => {
+      if (!byHero.has(s.hero_id)) byHero.set(s.hero_id, []);
+      byHero.get(s.hero_id).push(s);
+    });
+    const dates = sorted.map((s) => s.done_at);
+    return { byHero, minDate: dates[0], maxDate: dates[dates.length - 1] };
+  }, [sessions]);
+
+  if (sessions.length < 2) {
+    return <div className="empty-state">Log a couple of sessions to see the trend.</div>;
+  }
+
+  const W = 560, H = 240, PAD_L = 44, PAD_R = 16, PAD_T = 14, PAD_B = 28;
+  const dayMs = 86400000;
+  const t0 = new Date(data.minDate).getTime();
+  const t1 = Math.max(new Date(data.maxDate).getTime(), t0 + dayMs);
+  const xOf = (iso) => PAD_L + ((new Date(iso).getTime() - t0) / (t1 - t0)) * (W - PAD_L - PAD_R);
+  const MIN_Y = 0.35, MAX_Y = 0.9;
+  const yOf = (share) => {
+    const c = Math.max(MIN_Y, Math.min(MAX_Y, share));
+    return PAD_T + (1 - (c - MIN_Y) / (MAX_Y - MIN_Y)) * (H - PAD_T - PAD_B);
+  };
+
+  const gridLines = [0.4, 0.5, 0.6, 0.7, 0.8];
+  const heroIds = [...data.byHero.keys()];
+
+  return (
+    <div className="share-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" onMouseLeave={() => setHover(null)}>
+        {gridLines.map((g) => (
+          <g key={g}>
+            <line x1={PAD_L} x2={W - PAD_R} y1={yOf(g)} y2={yOf(g)} className="chart-grid" />
+            <text x={PAD_L - 8} y={yOf(g) + 3.5} className="chart-tick" textAnchor="end">{Math.round(g * 100)}%</text>
+          </g>
+        ))}
+        {/* 50% reference */}
+        <line x1={PAD_L} x2={W - PAD_R} y1={yOf(0.5)} y2={yOf(0.5)} className="chart-grid chart-grid-mid" />
+
+        {heroIds.map((hid, hi) => {
+          const pts = data.byHero.get(hid);
+          const color = CHART_COLORS[hi % CHART_COLORS.length];
+          const path = pts.map((s, i) => `${i === 0 ? "M" : "L"}${xOf(s.done_at).toFixed(1)},${yOf(s.last_hits / s.total).toFixed(1)}`).join(" ");
+          return (
+            <g key={hid}>
+              <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              {pts.map((s, i) => {
+                const x = xOf(s.done_at), y = yOf(s.last_hits / s.total);
+                const sh = s.last_hits / s.total;
+                return (
+                  <circle
+                    key={i} cx={x} cy={y} r={hover && hover.heroId === hid && hover.i === i ? 5 : 3.5}
+                    fill="var(--bg)" stroke={color} strokeWidth="2"
+                    onMouseEnter={() => setHover({ heroId: hid, i, x, y, label: `${heroById(hid).name} · ${fmtDate(s.done_at)} · ${Math.round(sh * 100)}% (${s.last_hits}/${s.total})` })}
+                  />
+                );
+              })}
+            </g>
+          );
+        })}
+
+        {/* x labels: first + last date */}
+        <text x={PAD_L} y={H - 8} className="chart-tick">{fmtDate(data.minDate)}</text>
+        <text x={W - PAD_R} y={H - 8} className="chart-tick" textAnchor="end">{fmtDate(data.maxDate)}</text>
+      </svg>
+      <div className="chart-hover-label">{hover ? hover.label : "\u00A0"}</div>
+      <div className="chart-legend">
+        {heroIds.map((hid, hi) => (
+          <span key={hid} className="legend-item">
+            <span className="legend-dot" style={{ background: CHART_COLORS[hi % CHART_COLORS.length] }}></span>
+            {heroById(hid) ? heroById(hid).name : "—"}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { TrainerScreen, ShareChart });
+
+</script>
+
+<script type="text/babel" data-src-name="app.jsx">
+// ============================================================
+// Dota2Analyzer — app shell: nav, state, routing, tweaks
+// ============================================================
+
+const { useState: useStateApp, useEffect: useEffectApp, useMemo: useMemoApp } = React;
+
+const LS_KEY = "d2a-proto-state-v1";
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "density": "comfortable",
+  "gold": "#c9a45c",
+  "chipStyle": "soft"
+}/*EDITMODE-END*/;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (Array.isArray(s.matches) && Array.isArray(s.sessions)) return s;
+    }
+  } catch (e) { /* ignore */ }
+  return { matches: SEED_MATCHES, sessions: SEED_LH_SESSIONS };
+}
+
+const LS_USER_KEY = "d2a-proto-user";
+
+function LoginScreen({ onLogin }) {
+  const { useState } = React;
+  const [name, setName] = useState("");
+  const [pass, setPass] = useState("");
+  const [tried, setTried] = useState(false);
+  const valid = name.trim() && pass;
+  const submit = (e) => {
+    e.preventDefault();
+    if (!valid) { setTried(true); return; }
+    onLogin(name.trim());
+  };
+  return (
+    <div className="login-wrap" data-screen-label="Login">
+      <form className="login-card" onSubmit={submit}>
+        <div className="login-brand">
+          <span className="brand-mark"></span>
+          <div>
+            <div className="login-title">Dota2Analyzer</div>
+            <p className="login-sub">Your post-game analysis journal</p>
+          </div>
+        </div>
+        <Field label="Username" className={tried && !name.trim() ? "field-error" : ""}>
+          <input className="input" type="text" autoFocus placeholder="tiana" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Password" className={tried && !pass ? "field-error" : ""}>
+          <input className="input" type="password" placeholder="••••••••" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+        </Field>
+        {tried && !valid && <span className="form-error">Enter username and password.</span>}
+        <button type="submit" className="btn btn-primary btn-login">Sign in</button>
+      </form>
+    </div>
+  );
+}
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [state, setState] = useStateApp(loadState);
+  const [user, setUser] = useStateApp(() => {
+    try { return localStorage.getItem(LS_USER_KEY) || null; } catch (e) { return null; }
+  });
+  const [route, setRoute] = useStateApp(() => {
+    let u = null;
+    try { u = localStorage.getItem(LS_USER_KEY); } catch (e) { /* ignore */ }
+    return { page: u ? "matches" : "login", editId: null, highlightId: null };
+  });
+  const [menuOpen, setMenuOpen] = useStateApp(false);
+  const userMenuRef = React.useRef(null);
+
+  useEffectApp(() => {
+    if (!menuOpen) return;
+    const onDoc = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [menuOpen]);
+
+  useEffectApp(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }, [state]);
+
+  const { matches, sessions } = state;
+
+  const sortedMatches = useMemoApp(
+    () => matches.slice().sort((a, b) => b.played_at.localeCompare(a.played_at) || b.id - a.id),
+    [matches]
+  );
+  const sortedSessions = useMemoApp(
+    () => sessions.slice().sort((a, b) => b.done_at.localeCompare(a.done_at) || b.id - a.id),
+    [sessions]
+  );
+
+  const recentMyHeroIds = useMemoApp(() => {
+    const seen = [];
+    sortedMatches.forEach((m) => { if (m.my_hero_id && !seen.includes(m.my_hero_id)) seen.push(m.my_hero_id); });
+    return seen.slice(0, 6);
+  }, [sortedMatches]);
+
+  const lastPatch = sortedMatches.length ? sortedMatches[0].patch : "";
+
+  // ---- actions ----
+  const saveMatch = (form) => {
+    if (route.editId != null) {
+      setState((s) => ({ ...s, matches: s.matches.map((m) => (m.id === route.editId ? { ...m, ...form, id: m.id } : m)) }));
+      setRoute({ page: "matches", editId: null, highlightId: route.editId });
+    } else {
+      const id = Math.max(0, ...matches.map((m) => m.id)) + 1;
+      setState((s) => ({ ...s, matches: [...s.matches, { ...form, id }] }));
+      setRoute({ page: "matches", editId: null, highlightId: id });
+    }
+  };
+  const deleteMatch = (id) => {
+    setState((s) => ({ ...s, matches: s.matches.filter((m) => m.id !== id) }));
+  };
+  const addSession = (form) => {
+    const id = Math.max(0, ...sessions.map((s) => s.id)) + 1;
+    setState((s) => ({ ...s, sessions: [...s.sessions, { ...form, id }] }));
+  };
+  const deleteSession = (id) => {
+    setState((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== id) }));
+  };
+
+  const editMatch = route.editId != null ? matches.find((m) => m.id === route.editId) : null;
+
+  const nav = (page) => setRoute({ page, editId: null, highlightId: null });
+
+  const login = (name) => {
+    try { localStorage.setItem(LS_USER_KEY, name); } catch (e) { /* ignore */ }
+    setUser(name);
+    setRoute({ page: "matches", editId: null, highlightId: null });
+  };
+  const signOut = () => {
+    try { localStorage.removeItem(LS_USER_KEY); } catch (e) { /* ignore */ }
+    setMenuOpen(false);
+    setUser(null);
+    setRoute({ page: "login", editId: null, highlightId: null });
+  };
+
+  if (route.page === "login") {
+    return (
+      <div className="app" style={{ "--gold": t.gold }} data-chip-style={t.chipStyle}>
+        <LoginScreen onLogin={login} />
+        <TweaksPanel>
+          <TweakSection label="Theme" />
+          <TweakColor label="Gold accent" value={t.gold} options={["#c9a45c", "#d9b13e", "#b58a3a", "#a8a29a"]} onChange={(v) => setTweak("gold", v)} />
+        </TweaksPanel>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app" style={{ "--gold": t.gold }} data-chip-style={t.chipStyle}>
+      {/* Top bar */}
+      <header className="topbar">
+        <div className="topbar-inner">
+          <button type="button" className="brand" onClick={() => nav("matches")}>
+            <span className="brand-mark"></span>
+            <span className="brand-name">Dota2Analyzer</span>
+          </button>
+          <nav className="nav">
+            <button type="button" className={"nav-link" + (route.page === "matches" ? " active" : "")} onClick={() => nav("matches")}>Matches</button>
+            <button type="button" className={"nav-link" + (route.page === "trainer" ? " active" : "")} onClick={() => nav("trainer")}>LH Trainer</button>
+          </nav>
+          <button type="button" className="btn btn-primary btn-new" onClick={() => nav("new")}>+ New analysis</button>
+          <div className="topbar-user" ref={userMenuRef}>
+            <button type="button" className="profile-btn" onClick={() => setMenuOpen((o) => !o)}>
+              <span className="profile-avatar">{user ? user.charAt(0).toUpperCase() : "?"}</span>
+              <span className="topbar-username">{user}</span>
+              <span className="profile-caret">▾</span>
+            </button>
+            {menuOpen && (
+              <div className="profile-menu">
+                <button type="button" className="profile-menu-item" onClick={signOut}>Sign out</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="main">
+        {route.page === "matches" && (
+          <MatchesScreen
+            key={route.highlightId || "list"}
+            matches={sortedMatches}
+            highlightId={route.highlightId}
+            onEdit={(id) => setRoute({ page: "new", editId: id, highlightId: null })}
+            onDelete={deleteMatch}
+            tweaks={t}
+          />
+        )}
+        {route.page === "new" && (
+          <EntryScreen
+            editMatch={editMatch}
+            lastPatch={lastPatch}
+            recentMyHeroIds={recentMyHeroIds}
+            onSave={saveMatch}
+            onCancel={() => nav("matches")}
+          />
+        )}
+        {route.page === "trainer" && (
+          <TrainerScreen sessions={sortedSessions} onAdd={addSession} onDelete={deleteSession} />
+        )}
+      </main>
+
+      <TweaksPanel>
+        <TweakSection label="List" />
+        <TweakRadio label="Density" value={t.density} options={["comfortable", "compact"]} onChange={(v) => setTweak("density", v)} />
+        <TweakSection label="Theme" />
+        <TweakColor label="Gold accent" value={t.gold} options={["#c9a45c", "#d9b13e", "#b58a3a", "#a8a29a"]} onChange={(v) => setTweak("gold", v)} />
+        <TweakRadio label="Chips" value={t.chipStyle} options={["soft", "filled"]} onChange={(v) => setTweak("chipStyle", v)} />
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+</body>
+</html>
