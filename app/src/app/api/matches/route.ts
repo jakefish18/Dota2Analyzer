@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { sessionUser } from "@/lib/session";
 import { parseMatchInput } from "@/lib/validate";
-import type { Match } from "@/lib/types";
+import { decodeMatch, type MatchRow } from "@/lib/mistakes";
 
 const NOTE_FIELDS = ["lane_notes", "lane_improvements", "game_analysis", "game_improvements", "game_went_well"] as const;
 
@@ -39,8 +39,8 @@ export function GET(req: NextRequest) {
   }
 
   const sql = `SELECT * FROM matches WHERE ${where.join(" AND ")} ORDER BY played_at DESC, id DESC`;
-  const matches = getDb().prepare(sql).all(...args) as Match[];
-  return NextResponse.json(matches);
+  const matches = getDb().prepare(sql).all(...args) as MatchRow[];
+  return NextResponse.json(matches.map(decodeMatch));
 }
 
 // POST /api/matches
@@ -65,15 +65,15 @@ export async function POST(req: NextRequest) {
          user_id, played_at, patch, my_hero_id, my_support_id, enemy_offlane_id, enemy_support_id,
          networth_at_10, lane_result, game_result,
          lane_notes, lane_improvements, game_analysis, game_improvements, game_went_well,
-         opendota_match_id
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         mistakes, opendota_match_id
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       user.id, v.played_at, v.patch, v.my_hero_id, v.my_support_id, v.enemy_offlane_id, v.enemy_support_id,
       v.networth_at_10, v.lane_result, v.game_result,
       v.lane_notes, v.lane_improvements, v.game_analysis, v.game_improvements, v.game_went_well,
-      v.opendota_match_id
+      JSON.stringify(v.mistakes), v.opendota_match_id
     );
-  const created = db.prepare("SELECT * FROM matches WHERE id = ?").get(info.lastInsertRowid) as Match;
-  return NextResponse.json(created, { status: 201 });
+  const created = db.prepare("SELECT * FROM matches WHERE id = ?").get(info.lastInsertRowid) as MatchRow;
+  return NextResponse.json(decodeMatch(created), { status: 201 });
 }

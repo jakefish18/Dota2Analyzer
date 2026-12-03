@@ -6,6 +6,7 @@ import { LaneChip, NWBadge, ResultChip } from "@/components/Chips";
 import { HeroPicker } from "@/components/HeroPicker";
 import { HeroPortrait } from "@/components/HeroPortrait";
 import { Segmented } from "@/components/Segmented";
+import { mistakeRanking } from "@/lib/mistakes";
 import { fmtDate, fmtDateFull, fmtNum } from "@/lib/format";
 import type { GameResult, Match } from "@/lib/types";
 
@@ -75,6 +76,13 @@ function MatchRow({
 
       {expanded && (
         <div className="match-detail">
+          {m.opendota_match_id && <a href={"https://www.opendota.com/matches/" + m.opendota_match_id} target="_blank" rel="noreferrer">Match #{m.opendota_match_id} ↗</a>}
+          {m.mistakes.length > 0 && <section>
+            <div className="detail-col-title">Таймлайн ошибок</div>
+            <ol className="mistake-timeline">{m.mistakes.map((item, index) => <li key={index}>
+              <time>{item.time}</time><div><strong>{item.name}</strong>{item.note && <div>{item.note}</div>}</div>
+            </li>)}</ol>
+          </section>}
           <div className="detail-cols">
             <div className="detail-col">
               <div className="detail-col-title">Lane</div>
@@ -172,7 +180,8 @@ function MatchesScreen() {
       if (q) {
         const hay = [
           m.lane_notes, m.lane_improvements, m.game_analysis,
-          m.game_improvements, m.game_went_well,
+          m.game_improvements, m.game_went_well, m.opendota_match_id,
+          ...m.mistakes.flatMap(item => [item.name, item.note]),
         ].filter(Boolean).join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
@@ -190,6 +199,8 @@ function MatchesScreen() {
       avgNW: nws.length ? Math.round(nws.reduce((a, b) => a + b, 0) / nws.length) : null,
     };
   }, [filtered]);
+
+  const ranking = useMemo(() => mistakeRanking(filtered), [filtered]);
 
   const hasFilters = filterMyHero != null || filterEnemy != null || filterResult !== "all" || search.trim() !== "";
 
@@ -255,12 +266,21 @@ function MatchesScreen() {
           <input
             className="search-input"
             type="search"
-            placeholder="Search notes…"
+            placeholder="Заметка, ошибка или Match ID…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </div>
+
+      {ranking.length > 0 && <section className="panel mistake-ranking">
+        <div className="panel-title">Частые ошибки{hasFilters && " · по фильтрам"}</div>
+        <table><thead><tr><th>Ошибка</th><th>Эпизоды</th><th>Матчи</th></tr></thead>
+          <tbody>{ranking.map(item => <tr key={item.name}>
+            <td>{item.name}</td><td>{item.events}</td><td>{item.games}</td>
+          </tr>)}</tbody>
+        </table>
+      </section>}
 
       {/* Rows */}
       <div className="match-list">

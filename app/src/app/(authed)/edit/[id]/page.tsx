@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { EntryForm, useRecentMyHeroIds } from "@/components/EntryForm";
+import { EntryForm, useEntryHistory } from "@/components/EntryForm";
 import type { Match, MatchInput } from "@/lib/types";
 
 function apiError(data: unknown, fallback: string): string {
@@ -18,7 +18,7 @@ export default function EditMatchPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const recentMyHeroIds = useRecentMyHeroIds();
+  const history = useEntryHistory();
   const [match, setMatch] = useState<Match | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -82,7 +82,7 @@ export default function EditMatchPage() {
   return (
     <EntryForm
       editMatch={match}
-      recentMyHeroIds={recentMyHeroIds}
+      {...history}
       onSave={handleSave}
       onCancel={() => router.push("/")}
       saveError={saveError}

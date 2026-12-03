@@ -1,3 +1,5 @@
+import { timeSeconds } from "./mistakes";
+import type { Mistake } from "./types";
 import { heroById } from "./heroes";
 import type { LhSessionInput, MatchInput } from "./types";
 
@@ -50,10 +52,25 @@ export function parseMatchInput(body: unknown): Result<MatchInput> {
   const game_result = b.game_result;
   if (game_result !== "win" && game_result !== "loss") return { ok: false, error: "game_result must be win | loss" };
 
+  const mistakes: Mistake[] = [];
+  if (b.mistakes !== undefined) {
+    if (!Array.isArray(b.mistakes)) return { ok: false, error: "Некорректный таймлайн" };
+    for (const item of b.mistakes) {
+      const row = asRecord(item);
+      const time = str(row?.time).trim();
+      const name = str(row?.name).trim().replace(/\s+/g, " ");
+      const note = str(row?.note).trim();
+      if (!/^\d{1,3}:[0-5]\d$/.test(time) || !name || name.length > 100 || note.length > 2000)
+        return { ok: false, error: "Укажите таймкод ММ:СС и название каждой ошибки" };
+      mistakes.push({ time, name, note });
+    }
+    mistakes.sort((a, b) => timeSeconds(a.time) - timeSeconds(b.time));
+  }
+
   let opendota: number | null = null;
   if (b.opendota_match_id != null && b.opendota_match_id !== "") {
     opendota = Number(b.opendota_match_id);
-    if (!Number.isInteger(opendota) || opendota <= 0) return { ok: false, error: "opendota_match_id must be a positive integer" };
+    if (!Number.isSafeInteger(opendota) || opendota <= 0) return { ok: false, error: "opendota_match_id must be a positive integer" };
   }
 
   return {
@@ -73,6 +90,7 @@ export function parseMatchInput(body: unknown): Result<MatchInput> {
       game_analysis: str(b.game_analysis),
       game_improvements: str(b.game_improvements),
       game_went_well: str(b.game_went_well),
+      mistakes,
       opendota_match_id: opendota,
     },
   };

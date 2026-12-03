@@ -482,3 +482,17 @@ input[type="number"] { color-scheme: dark; }
   .topbar-inner { gap: 14px; padding: 0 16px; }
   .main { padding: 16px 14px 60px; }
 }
+
+.review-controls, .mistake-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.review-controls .field { flex: 1 1 14rem; }
+.mistake-edit { padding-block: 10px; }
+.mistake-edit .field { flex: 1 1 10rem; min-width: 0; }
+.mistake-edit .field:first-child { flex: 0 1 6rem; }
+.mistake-edit .input { width: 100%; }
+.mistake-ranking { margin-bottom: 16px; }
+.mistake-ranking table { width: 100%; border-collapse: collapse; }
+.mistake-ranking th, .mistake-ranking td { padding: 5px 8px; text-align: right; }
+.mistake-ranking th:first-child, .mistake-ranking td:first-child { text-align: left; overflow-wrap: anywhere; }
+.mistake-timeline { list-style: none; padding: 0; }
+.mistake-timeline li { display: flex; gap: 14px; padding-block: 5px; overflow-wrap: anywhere; }
+.mistake-timeline time { font-variant-numeric: tabular-nums; color: var(--gold); }

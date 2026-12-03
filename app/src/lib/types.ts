@@ -7,7 +7,21 @@ export interface Hero {
   slug: string;
 }
 
+export interface ImportedMatch {
+  startTime: number;
+  duration: number;
+  radiantWin: boolean;
+  players: { hero: number; slot: number }[];
+}
+
+export interface Mistake {
+  time: string;
+  name: string;
+  note: string;
+}
+
 export interface Match {
+  mistakes: Mistake[];
   id: number;
   played_at: string; // YYYY-MM-DD
   patch: string | null; // kept in schema for OpenDota hooks; not shown in the UI

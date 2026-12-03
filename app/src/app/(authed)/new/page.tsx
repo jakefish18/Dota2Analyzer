@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { EntryForm, useRecentMyHeroIds } from "@/components/EntryForm";
+import { EntryForm, useEntryHistory } from "@/components/EntryForm";
 import type { Match, MatchInput } from "@/lib/types";
 
 function apiError(data: unknown, fallback: string): string {
@@ -15,7 +15,7 @@ function apiError(data: unknown, fallback: string): string {
 
 export default function NewEntryPage() {
   const router = useRouter();
-  const recentMyHeroIds = useRecentMyHeroIds();
+  const history = useEntryHistory();
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSave = async (input: MatchInput) => {
@@ -41,7 +41,7 @@ export default function NewEntryPage() {
   return (
     <EntryForm
       editMatch={null}
-      recentMyHeroIds={recentMyHeroIds}
+      {...history}
       onSave={handleSave}
       onCancel={() => router.push("/")}
       saveError={saveError}

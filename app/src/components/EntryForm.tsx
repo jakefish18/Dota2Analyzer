@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MatchImport } from "./MatchImport";
+import { MistakeEditor } from "./MistakeEditor";
+import { mistakeRanking } from "@/lib/mistakes";
 import { Field } from "@/components/Field";
 import { HeroPicker } from "@/components/HeroPicker";
 import { Segmented } from "@/components/Segmented";
@@ -43,8 +46,9 @@ const EMPTY_MATCH: FormState = {
 
 // The player's last 6 distinct carries, newest first — floats them to the top
 // of the My hero picker on both the new and edit screens.
-export function useRecentMyHeroIds(): number[] {
+export function useEntryHistory() {
   const [ids, setIds] = useState<number[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
     fetch("/api/matches")
@@ -57,6 +61,7 @@ export function useRecentMyHeroIds(): number[] {
           if (next.length >= 6) break;
         }
         setIds(next);
+        setSuggestions(mistakeRanking(matches).map(item => item.name));
       })
       .catch(() => {
         // Recent heroes are a convenience only — the form works without them.
@@ -65,18 +70,20 @@ export function useRecentMyHeroIds(): number[] {
       alive = false;
     };
   }, []);
-  return ids;
+  return { recentMyHeroIds: ids, suggestions };
 }
 
 export function EntryForm({
   editMatch = null,
   recentMyHeroIds = [],
+  suggestions = [],
   onSave,
   onCancel,
   saveError = null,
 }: {
   editMatch?: Match | null;
   recentMyHeroIds?: number[];
+  suggestions?: string[];
   onSave: (input: MatchInput) => void | Promise<void>;
   onCancel: () => void;
   saveError?: string | null;
@@ -101,6 +108,8 @@ export function EntryForm({
         }
       : { ...EMPTY_MATCH, played_at: todayISO() }
   );
+  const [matchId, setMatchId] = useState(String(editMatch?.opendota_match_id ?? ""));
+  const [mistakes, setMistakes] = useState(editMatch?.mistakes ?? []);
   const [showGame, setShowGame] = useState<boolean>(
     editMatch
       ? !!(editMatch.game_analysis || editMatch.game_improvements || editMatch.game_went_well)
@@ -134,7 +143,8 @@ export function EntryForm({
       game_analysis: form.game_analysis,
       game_improvements: form.game_improvements,
       game_went_well: form.game_went_well,
-      opendota_match_id: editMatch ? editMatch.opendota_match_id : null,
+      mistakes,
+      opendota_match_id: matchId ? Number(matchId) : null,
     });
   };
 
@@ -145,6 +155,9 @@ export function EntryForm({
           <h2>{isEdit ? "Edit match" : "Post-game entry"}</h2>
           {isEdit && <p className="entry-sub">{"Editing analysis from " + fmtDateFull(form.played_at)}</p>}
         </div>
+
+        <MatchImport id={matchId} onId={setMatchId} onPlayer={(hero, result, date) =>
+          setForm(f => ({ ...f, my_hero_id: hero, game_result: result, played_at: date }))} />
 
         {/* Hero row */}
         <div className="panel">
@@ -216,6 +229,8 @@ export function EntryForm({
             </Field>
           </div>
         </div>
+
+        <MistakeEditor rows={mistakes} onChange={setMistakes} suggestions={suggestions} />
 
         {/* Notes */}
         <div className="entry-notes">

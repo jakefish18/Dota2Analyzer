@@ -15,7 +15,7 @@ if (!fs.existsSync(dbPath)) {
 const db = new Database(dbPath, { readonly: true });
 const dump = {
   exported_at: new Date().toISOString(),
-  matches: db.prepare("SELECT * FROM matches ORDER BY id").all(),
+  matches: db.prepare("SELECT * FROM matches ORDER BY id").all().map(row => ({ ...row, mistakes: JSON.parse(row.mistakes ?? "[]") })),
   lh_sessions: db.prepare("SELECT * FROM lh_sessions ORDER BY id").all(),
 };
 db.close();

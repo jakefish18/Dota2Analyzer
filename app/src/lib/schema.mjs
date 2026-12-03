@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS matches (
   game_improvements TEXT NOT NULL DEFAULT '',
   game_went_well TEXT NOT NULL DEFAULT '',
   opendota_match_id INTEGER,
+  mistakes TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

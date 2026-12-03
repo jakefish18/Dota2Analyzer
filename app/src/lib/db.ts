@@ -9,6 +9,9 @@ import { SCHEMA } from "./schema.mjs";
 function migrate(db: Database.Database): void {
   const hasColumn = (table: string, column: string): boolean =>
     (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+  if (!hasColumn("matches", "mistakes")) {
+    db.exec("ALTER TABLE matches ADD COLUMN mistakes TEXT NOT NULL DEFAULT '[]'");
+  }
   for (const table of ["matches", "lh_sessions"]) {
     if (!hasColumn(table, "user_id")) {
       db.exec(`ALTER TABLE ${table} ADD COLUMN user_id INTEGER REFERENCES users(id)`);
